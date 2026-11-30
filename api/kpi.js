@@ -175,7 +175,34 @@ async function handler(req,res) {
       await write(rowId,data,row.updated_at);
       return json(res,200,{ok:true});
     }
-    if(!authenticated(req)) return json(res,401,{error:'Prijava je potrebna.'});
+    // Bearer sessions always use the restricted employee view, even with an admin cookie.
+    const bearer=String(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
+    let employeeScope=null;
+    if(bearer) {
+      const session=require('./state.js').helpers.verifyAccessToken(bearer,process.env.SUPABASE_SERVICE_ROLE_KEY);
+      if(!session?.employeeId||session.role==='client')return json(res,401,{error:'Prijava je potrebna.'});
+      const main=await read(mainId), employees=main.payload.employees||[];
+      const actor=employees.find(e=>e.id===session.employeeId);
+      const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Vienna'}).format(new Date());
+      if(!require('../lib/client-weekly-reports.js').active(actor,today)||!require('../lib/employee-roles.js').employeeHasSmm(actor.positions||actor.position))return json(res,403,{error:'Pristup imaju SMM i scenaristi.'});
+      if(!((req.method==='GET'&&action==='tracking')||(req.method==='POST'&&action==='invite')))return json(res,403,{error:'Dozvoljeni su samo slanje upitnika i pregled popunjenosti.'});
+      const source=await clickupRoster();
+      if(!source.live)return json(res,503,{error:'ClickUp raspodela trenutno nije dostupna. Pokušaj ponovo.'});
+      if(employees.filter(e=>e.active!==false&&e.status!=='Neaktivan'&&norm(e.name)===norm(actor.name)).length!==1)return json(res,403,{error:'Ime zaposlenog nije jednoznačno u raspodeli.'});
+      const kpi=await read(rowId);
+      const clients=(main.payload.clients||[]).filter(c=>c.status!=='Neaktivan'&&c.active!==false&&roster(c,employees,kpi.payload.assignments,source.rows,kpi.payload.links||[]).some(person=>person.employeeId===actor.id&&['Social Media Manager','Scenarista'].includes(person.role)));
+      employeeScope=new Set(clients.map(c=>c.id));
+      if(action==='tracking') {
+        const month=String(req.query.month||'');
+        if(!/^\d{4}-\d{2}$/.test(month))return json(res,400,{error:'Izaberi mesec.'});
+        return json(res,200,{clients:clients.map(c=>{
+          const invites=kpi.payload.invites.filter(i=>i.clientId===c.id&&i.month===month);
+          const completed=invites.some(i=>i.usedAt);
+          return {id:c.id,name:c.clickupName||c.name,status:completed?'completed':invites.length?'pending':'unsent',lastCreatedAt:invites.map(i=>i.createdAt).sort().pop()||null};
+        })});
+      }
+      if(!employeeScope.has(req.body?.clientId))return json(res,403,{error:'Klijent nije dodeljen ovom nalogu.'});
+    } else if(!authenticated(req)) return json(res,401,{error:'Prijava je potrebna.'});
     const row=await read(rowId), data=row.payload;
     if(req.method==='GET' && action==='roster') {
       const main=await read(mainId), clients=main.payload.clients||[], employees=main.payload.employees||[];
