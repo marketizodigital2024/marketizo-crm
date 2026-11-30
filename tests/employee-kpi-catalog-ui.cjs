@@ -1,0 +1,13 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),elements=new Map();
+const el=id=>{if(!elements.has(id))elements.set(id,{value:'',hidden:false,textContent:'',innerHTML:'',handlers:{},reset(){},addEventListener(n,f){this.handlers[n]=f;},setAttribute(){}});return elements.get(id);};
+const activities=[{id:'e',name:'Editing deadline',category:'editing',polarity:'negative'},{id:'c',name:'Scenario deadline',category:'content',polarity:'negative'},{id:'p',name:'Shared innovation',category:'all',polarity:'positive'}];
+const ctx={console,Date,Intl,Map,Set,URLSearchParams,AbortSignal,setTimeout,clearTimeout,location:{search:''},localStorage:{getItem:()=>JSON.stringify({token:'fixture',expiresAt:Date.now()+60000})},document:{getElementById:el,querySelectorAll:()=>[]},fetch:async()=>({ok:true,json:async()=>({ok:true,canManageActivities:true,employees:[],clients:[],entries:[],activities,scope:'all'})}),window:{MarketizoEmployeeKpi:require('../employee-kpi-core.js'),addEventListener(){}}};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync(__dirname+'/../employee-kpi.js','utf8'),ctx);
+(async()=>{await new Promise(r=>setImmediate(r));let list=()=>el('ekActivityList').innerHTML;
+assert.ok(list().includes('Editing deadline')&&list().includes('Scenario deadline'));
+el('ekCatalogCategory').value='editing';el('ekCatalogCategory').handlers.change();assert.ok(list().includes('Editing deadline'));assert.ok(list().includes('Shared innovation'));assert.ok(!list().includes('Scenario deadline'));
+el('ekCatalogPolarity').value='negative';el('ekCatalogPolarity').handlers.change();assert.ok(!list().includes('Shared innovation'));assert.equal(el('ekCatalogCount').textContent,'1 od 3 aktivnosti');
+el('ekActivityCategory').value='content';el('ekActivityPolarity').value='positive';el('ekActivityCategory').handlers.change();assert.equal(el('ekCatalogCategory').value,'content');assert.ok(list().includes('Shared innovation'));assert.ok(!list().includes('Scenario deadline'));
+el('ekCatalogCategory').value='filming';el('ekCatalogPolarity').value='negative';el('ekCatalogCategory').handlers.change();assert.ok(list().includes('Nema aktivnosti za izabranu'));assert.equal(el('ekCatalogCount').textContent,'0 od 3 aktivnosti');
+console.log('PASS KPI catalog filters: category and polarity intersections, shared activities, count, empty state and form dropdown synchronization.');})().catch(e=>{console.error(e);process.exitCode=1;});
