@@ -53,11 +53,12 @@ const event=async(actor,request,entry)=>(await db.query("select marketizo_employ
 assert.equal((await activity('lead',uuid(33),{name:'Improved workflow',polarity:'positive'})).status,403);
 r=await activity('emp-miljan',uuid(33),{name:'Improved workflow',polarity:'positive'});assert.equal(r.entry.polarity,'positive');
 const positive={employeeId:'a',kind:'positive',date:'2020-04-12',activity:'Improved workflow',actual:'Introduced a useful shared template.',status:'active'};
-r=await event('lead',uuid(34),positive);assert.equal(r.ok,true);assert.equal(r.entry.score,undefined);assert.equal((await event('lead',uuid(34),positive)).duplicate,true);
+r=await event('lead',uuid(34),positive);assert.equal(r.ok,true);assert.equal(r.entry.status,'pending');assert.equal(r.entry.score,undefined);assert.equal((await event('lead',uuid(34),positive)).duplicate,true);
 assert.equal((await event('lead',uuid(35),{...positive,employeeId:'b'})).status,403);
 assert.equal((await event('lead',uuid(35),{...positive,score:5})).status,400);
 assert.equal((await event('lead',uuid(35),{...positive,activity:'Unknown positive'})).status,400);
-const events=require('../employee-kpi-core.js');const summary=events.aggregate([r.entry,{...positive,kind:'incident',severity:3,status:'confirmed'}],['a'],'2020-04-01','2020-04-30')[0];assert.equal(summary.positives,1);assert.equal(summary.incidents,1);
+const checked=await db.query('select marketizo_employee_kpi_save($1,$2,$3,$4) r',['lead','status',uuid(37),JSON.stringify({id:uuid(34),status:'active',note:'Verified adopted improvement outside agreed duties',revision:1})]);assert.equal(checked.rows[0].r.ok,true);
+const events=require('../employee-kpi-core.js');const summary=events.aggregate([checked.rows[0].r.entry,{...positive,kind:'incident',severity:3,status:'confirmed'}],['a'],'2020-04-01','2020-04-30')[0];assert.equal(summary.positives,1);assert.equal(summary.incidents,1);
 await db.exec('set role anon');await assert.rejects(activity('emp-miljan',uuid(36),{name:'Private activity',polarity:'positive'}),/permission denied/);await db.exec('reset role');
 assert.deepEqual((await db.query("select payload from agency_crm_state where id='marketizo-main'")).rows[0].payload,main);
 

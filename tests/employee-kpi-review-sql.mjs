@@ -1,0 +1,31 @@
+import {PGlite} from '@electric-sql/pglite';import fs from 'node:fs';import assert from 'node:assert/strict';import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url),core=require('../employee-kpi-core.js'),db=new PGlite();await db.waitReady;
+await db.exec('create role anon;create role authenticated;create role service_role bypassrls;create table public.agency_crm_state(id text primary key,payload jsonb,updated_at timestamptz);grant select,insert,update on public.agency_crm_state to service_role;');
+const original={employees:[{id:'emp-miljan',name:'Miljan'},{id:'emp-ivana',name:'Ivana'},{id:'lead',name:'Leader',isLeader:true},{id:'worker',name:'Worker',leaderId:'lead'},{id:'foreign',leaderId:'other'},{id:'other',isLeader:true},{id:'inactive',isLeader:true,active:false}],employeeWorkLogs:[{id:'work',minutes:30}]};
+await db.query("insert into agency_crm_state values('marketizo-main',$1,now())",[JSON.stringify(original)]);
+await db.exec(fs.readFileSync(new URL('../database/employee-kpi.sql',import.meta.url),'utf8'));
+await db.exec(fs.readFileSync(new URL('../database/employee-kpi-review.sql',import.meta.url),'utf8'));
+const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const call=async(actor,action,n,entry)=>(await db.query('select marketizo_employee_kpi_save($1,$2,$3,$4) r',[actor,action,id(n),JSON.stringify(entry)])).rows[0].r;
+await db.query("select marketizo_employee_kpi_activity_save('emp-miljan',$1,$2)",[id(100),JSON.stringify({name:'Introduced automation',polarity:'positive'})]);
+let serial=1;
+for(const actor of ['emp-miljan','emp-ivana','lead'])for(const kind of ['incident','positive']){
+ const n=serial++,entry={employeeId:'worker',kind,date:'2020-01-01',activity:kind==='positive'?'Introduced automation':'Missed deadline',actual:'Description with verified context',status:kind==='positive'?'active':'confirmed',...(kind==='incident'?{severity:3,cause:'Propust zaposlenog'}:{})};
+ let r=await call(actor,'create',n,entry);assert.equal(r.ok,true);assert.equal(r.entry.status,'pending',actor+' cannot bypass review even with a forged confirmed/active request');assert.equal(r.entry.history[0].status,'pending');assert.equal((await call(actor,'create',n,entry)).duplicate,true);
+ let summary=core.aggregate([r.entry],['worker'],'2020-01-01','2020-01-31')[0];assert.equal(summary.pending,1);assert.equal(summary.incidents,0);assert.equal(summary.positives,0);
+ const review={id:id(n),status:kind==='positive'?'active':'confirmed',note:'Checked the evidence and confirmed the finding',revision:1};
+ assert.equal((await call('other','status',200+n,review)).status,403);assert.equal((await call('worker','status',200+n,review)).status,403);assert.equal((await call('inactive','status',200+n,review)).status,403);
+ assert.equal((await call('lead','status',200+n,{...review,note:''})).status,400);
+ r=await call('lead','status',200+n,review);assert.equal(r.ok,true,'Direct leader can review either kind');assert.equal((await call('lead','status',200+n,review)).duplicate,true);
+ summary=core.aggregate([r.entry],['worker'],'2020-01-01','2020-01-31')[0];assert.equal(summary.pending,0);assert.equal(kind==='positive'?summary.positives:summary.incidents,1);
+ assert.equal((await call('lead','status',300+n,{...review,status:'pending',revision:1})).status,409);
+ r=await call('lead','status',300+n,{...review,status:'pending',revision:2,note:'Reopened for a check of new evidence'});assert.equal(r.ok,true);assert.equal(r.entry.status,'pending');
+ r=await call('lead','status',400+n,{...review,status:kind==='positive'?'void':'dismissed',revision:3,note:'Evidence does not support the original entry'});assert.equal(r.ok,true);assert.equal(r.entry.history.length,4);
+ summary=core.aggregate([r.entry],['worker'],'2020-01-01','2020-01-31')[0];assert.equal(summary.positives,0);assert.equal(summary.incidents,0);
+}
+const legacyBefore=(await db.query("select payload from agency_crm_state where id='marketizo-employee-kpi-v1'")).rows[0].payload;
+await db.exec(fs.readFileSync(new URL('../database/employee-kpi-review.sql',import.meta.url),'utf8'));
+assert.deepEqual((await db.query("select payload from agency_crm_state where id='marketizo-employee-kpi-v1'")).rows[0].payload,legacyBefore,'Migration never rewrites historical entries');
+assert.deepEqual((await db.query("select payload from agency_crm_state where id='marketizo-main'")).rows[0].payload,original);
+await db.exec('set role anon');await assert.rejects(call('lead','create',500,{}),/permission denied/);await db.exec('reset role;set role authenticated');await assert.rejects(call('lead','status',500,{}),/permission denied/);await db.close();
+console.log('PASS KPI review: all owners/leaders and both entry types start pending; separate scoped review, note, idempotency, reopening, rejection, aggregates, private grants and immutable history.');
