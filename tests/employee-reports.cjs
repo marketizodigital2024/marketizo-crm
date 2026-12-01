@@ -80,7 +80,7 @@ function named(name) { const start = source.indexOf(`function ${name}(`); assert
   const storage=new Map();
   const addDays=(key,delta)=>new Date(Date.parse(key)+delta*86400000).toISOString().slice(0,10);
   const requiredUi={state:{employeeReports:[]},activeEmployee:{id:'leader',isLeader:true},currentDateKey:()=>day,addDays,currentWeeklyWindow:()=>({dueDate:day==='2026-11-16'?'2026-11-20':'2026-11-13'}),document:{getElementById:id=>weeklyElements[id],querySelector:()=>workSaving||answerDialog.open},localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)},setText(){},formatDate:String};
-  vm.createContext(requiredUi);vm.runInContext(['requiredWeeklyTask','weeklyDraftKey','saveWeeklyDraft','renderRequiredWeeklyTask','openRequiredWeeklyTask'].map(named).join('\n'),requiredUi);
+  vm.createContext(requiredUi);vm.runInContext(['onDemandReporting','requiredWeeklyTask','weeklyDraftKey','saveWeeklyDraft','renderRequiredWeeklyTask','openRequiredWeeklyTask'].map(named).join('\n'),requiredUi);
   const guardStart=source.indexOf('document.getElementById("weeklyTaskButton")?.addEventListener');
   const guardEnd=source.indexOf('document.getElementById("weeklyQuestionnaireForm")?.addEventListener("submit"',guardStart);
   vm.runInContext(source.slice(guardStart,guardEnd),requiredUi);

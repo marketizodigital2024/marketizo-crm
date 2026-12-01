@@ -28,6 +28,7 @@ function canLead(leader, employee) {
 }
 
 function automaticWeeklyReport(employee, reportId, now = new Date()) {
+  if (require("../lib/report-obligations.js").onDemand(employee)) return null;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Vienna", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
   const friday = new Date(`${today}T12:00:00Z`);
   friday.setUTCDate(friday.getUTCDate() - (friday.getUTCDay() + 2) % 7);

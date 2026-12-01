@@ -1032,6 +1032,14 @@ function setupDailyMinuteProgress() {
     title.textContent = date === currentDateKey()
       ? `Danas · ${formatDate(date)}`
       : `Izabrani dan · ${formatDate(date)}`;
+    if (onDemandReporting()) {
+      status.textContent = `${logged} min upisano`;
+      bar.style.width = logged ? "100%" : "0%";
+      progress.classList.toggle("complete", logged > 0);
+      reportButton.hidden = true;
+      message.textContent = "Rad po potrebi: za svako snimanje upiši klijenta, tačan datum i trajanje. Putovanje i upload evidentiraj zasebno. Dnevni i nedeljni izveštaji nisu obavezni i ne blokiraju unos vremena.";
+      return;
+    }
     if (!expected) {
       status.textContent = `${logged} min upisano`;
       bar.style.width = logged ? "100%" : "0%";
@@ -1246,7 +1254,12 @@ function renderEmployeePortal() {
   window.refreshDailyMinuteProgress?.();
 }
 
+function onDemandReporting(employee = activeEmployee) {
+  return employee?.reportingMode === "on_demand";
+}
+
 function missingWorkDate() {
+  if (onDemandReporting()) return "";
   if (!activeEmployee || !dailyRequirementOnline) return "";
   const date = previousWorkingDay();
   if ((activeEmployee.startDate && date < activeEmployee.startDate) ||
@@ -1912,6 +1925,7 @@ function weeklyReportsForLeader() {
 
 // Required weekly tasks are derived from confirmed state on every refresh.
 function requiredWeeklyTask() {
+  if (onDemandReporting()) return null;
   if (typeof window !== "undefined" && window.MarketizoReportGate) return null;
   if (!activeEmployee) return null;
   const today = currentDateKey();
@@ -2514,6 +2528,7 @@ let dailyRequirementOnline = false;
 let dailyRequirementRetryDate = "";
 
 function overdueDailyReportDate() {
+  if (onDemandReporting()) return "";
   if (typeof window !== "undefined" && window.MarketizoReportGate) return "";
   if (!dailyRequirementOnline || !activeEmployee || document.getElementById("employeeApp")?.hidden) return "";
   const date = previousWorkingDay();

@@ -27,6 +27,11 @@ async function call(method,authorization){let result;const res={setHeader(){},en
   assert.deepEqual(row.payload.clients,[{private:'preserve'}]);
   const before=patches;await call('POST','Bearer '+token('worker'));assert.equal(patches,before,'Confirmed obligations require no repeated writes');
   const snapshot=clone(row);await call('GET','Bearer '+token('worker'));assert.deepEqual(row,snapshot,'GET is read-only');
+  row.payload.employees.find(e=>e.id==='worker').reportingMode='on_demand';
+  const onDemandSnapshot=clone(row.payload.employeeWorkLogs);
+  const flexible=await call('POST','Bearer '+token('worker'));
+  assert.equal(flexible.status,200);assert.deepEqual(flexible.body.pending,[],'Existing report debt cannot block an on-demand worker');
+  assert.deepEqual(row.payload.employeeWorkLogs,onDemandSnapshot);
   process.env.VERCEL_ENV='preview';const count=calls;assert.equal((await call('POST','Bearer cron-fixture')).status,409);assert.equal(calls,count,'Preview cannot touch production');
   console.log('PASS obligation API: auth, role scoping, no secrets, idempotency, projected reads, concurrent append preservation, preview isolation');
 })().catch(e=>{console.error(e);process.exitCode=1;});

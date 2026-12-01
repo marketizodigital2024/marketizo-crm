@@ -3943,6 +3943,7 @@ function showEmployeeProfileForm(employee = null) {
     form.elements.status.value = "Aktivan";
     form.elements.startDate.value = currentDateKey();
   }
+  if (form.elements.reportingMode) form.elements.reportingMode.value = employee?.reportingMode === "on_demand" ? "on_demand" : "scheduled";
   setEmployeePositions(form.elements.position, employee?.position || "");
   updateEmployeeMonthlyPreview();
   form.querySelector('input[name="name"]')?.focus();
@@ -6493,6 +6494,7 @@ document.getElementById("employeeForm")?.addEventListener("submit", async (event
     email: String(formData.get("email") || `${loginSlug(name)}@marketizo.local`).trim().toLowerCase(),
     password: String(formData.get("password") || "").trim(),
     position: formData.get("position"),
+    reportingMode: formData.get("reportingMode") === "on_demand" ? "on_demand" : "scheduled",
     startDate: formData.get("startDate"),
     salary: parseNumber(formData.get("salary"), 0),
     weeklyHours: parseNumber(formData.get("weeklyHours"), 38.5),

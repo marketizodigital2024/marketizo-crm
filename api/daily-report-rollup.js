@@ -82,6 +82,7 @@ module.exports = async function handler(req, res) {
       const updated = [];
 
       for (const employee of activeEmployees) {
+        if (require("../lib/report-obligations.js").onDemand(employee)) continue;
         const expected = expectedMinutes(employee, date);
         if (!expected) continue;
         const absent = (payload.employeeAbsences || []).some((absence) =>

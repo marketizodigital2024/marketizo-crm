@@ -448,6 +448,7 @@
                       <button class="password-toggle" type="button" data-toggle-password aria-label="Prikaži lozinku">Prikaži</button>
                     </span>
                   </label>
+                  <label>Režim izveštavanja<select name="reportingMode"><option value="scheduled">Redovan — dnevni i nedeljni izveštaji</option><option value="on_demand">Snimatelj po potrebi — evidencija po snimanju</option></select><small class="field-note">Uključiti samo za dogovoreni rad po potrebi. Ne menja ugovorene sate, platu ni saldo sati.</small></label>
                   <label>Početak rada<input name="startDate" type="date" required /></label>
                   <label>Bruto plata (€)<input name="salary" type="number" min="0" step="0.01" value="0" /><small class="field-note">Interno, koristi se za obračun troška klijenata.</small></label>
                   <label>Važi od meseca<input name="compensationMonth" type="month" required /><small class="field-note">Promena plate i fonda sati važi od ovog meseca.</small></label>
@@ -969,7 +970,7 @@
     <script src="comp-time.js?v=20261031-comp-time-1"></script>
     <script src="dashboard-help.js?v=20261031-plain-language-1"></script>
     <script src="client-billing-defaults.js?v=4"></script>
-    <script src="app.js?v=20261124-sales-position"></script>
+    <script src="app.js?v=20261201-on-demand"></script>
     <script src="hours-history.js?v=20261014-audit-fix-r7"></script>
     <script src="finance-bank-matches.js?v=20261031-group-2"></script>
   <script src="finance-bank-auto.js?v=20261031-plain-language-1"></script>
