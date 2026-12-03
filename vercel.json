@@ -16,7 +16,10 @@
     }
   ],
   "crons": [
-    { "path": "/api/report-obligations", "schedule": "15 * * * *" },
+    {
+      "path": "/api/report-obligations",
+      "schedule": "15 * * * *"
+    },
     {
       "path": "/api/backup",
       "schedule": "40 15 * * *"
@@ -132,6 +135,19 @@
           "value": "private, no-store, max-age=0"
         }
       ]
+    },
+    {
+      "source": "/ugovor(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
     }
   ],
   "regions": [
@@ -190,6 +206,9 @@
     },
     "api/clickup-capacity.js": {
       "maxDuration": 60
+    },
+    "api/contract.js": {
+      "maxDuration": 120
     }
   },
   "redirects": [
