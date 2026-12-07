@@ -1036,8 +1036,8 @@ function setupDailyMinuteProgress() {
       status.textContent = `${logged} min upisano`;
       bar.style.width = logged ? "100%" : "0%";
       progress.classList.toggle("complete", logged > 0);
-      reportButton.hidden = true;
-      message.textContent = "Rad po potrebi: za svako snimanje upiši klijenta, tačan datum i trajanje. Putovanje i upload evidentiraj zasebno. Dnevni i nedeljni izveštaji nisu obavezni i ne blokiraju unos vremena.";
+      reportButton.hidden = !employedOnDate || logged <= 0 || date > currentDateKey() || hasFinalDailyReport(date);
+      message.textContent = "Posle unosa vremena možeš dobrovoljno poslati dnevni izveštaj lideru. Rad po potrebi: za svako snimanje upiši klijenta, tačan datum i trajanje. Putovanje i upload evidentiraj zasebno. Dnevni i nedeljni izveštaji nisu obavezni i ne blokiraju unos vremena.";
       return;
     }
     if (!expected) {
