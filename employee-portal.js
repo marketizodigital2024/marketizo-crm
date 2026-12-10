@@ -54,6 +54,7 @@ let activeEmployee = null;
 let portalMonth = currentMonthKey();
 let deferredInstallPrompt = null;
 let onlineHydrationPromise = null;
+let employeeAuthRevision = 0;
 let weeklyAcknowledgementInFlight = false;
 let reportRefreshInFlight = false;
 let reportInboxRevision = 0;
@@ -121,9 +122,14 @@ function getEmployeeSession() {
     }
     return session;
   } catch {
-    localStorage.removeItem(employeeSessionKey);
+    try { localStorage.removeItem(employeeSessionKey); } catch {}
     return null;
   }
+}
+
+function employeeAuthIsCurrent(revision, token) {
+  return revision === employeeAuthRevision &&
+    (token === undefined || getEmployeeSession()?.token === token);
 }
 
 function setEmployeeSession(employee, token, expiresAt) {
@@ -189,26 +195,32 @@ async function fetchEmployeeAuth(payload, timeoutMs = 12000) {
 }
 
 async function restoreEmployeeSession() {
+  const revision = employeeAuthRevision;
   const session = getEmployeeSession();
   if (!session?.token) return false;
   const validate = () => fetchEmployeeAuth({ action: "validate", token: session.token }).catch(() => null);
   let response = await validate();
+  if (!employeeAuthIsCurrent(revision, session.token)) return false;
   if (!response || response.status >= 500) {
     await new Promise((resolve) => window.setTimeout(resolve, 1200));
+    if (!employeeAuthIsCurrent(revision, session.token)) return false;
     response = await validate();
   }
+  if (!employeeAuthIsCurrent(revision, session.token)) return false;
   if (!response || !response.ok) {
-    if (response?.status === 401) localStorage.removeItem(employeeSessionKey);
+    if (response?.status === 401) {
+      try { localStorage.removeItem(employeeSessionKey); } catch {}
+    }
     return false;
   }
   const verified = await response.json();
+  if (!employeeAuthIsCurrent(revision, session.token)) return false;
+  if (!verified.ok || !verified.employee?.id || verified.employee.id !== session.employeeId) return false;
+  // The authentication response is authoritative even while the optional
+  // employee cache/full state is still loading or unavailable.
   activeEmployee = (state.employees || []).find(
-    (employee) => employee.id === verified.employee?.id || String(employee.email || "").toLowerCase() === verified.employee?.email
-  );
-  if (!activeEmployee) {
-    localStorage.removeItem(employeeSessionKey);
-    return false;
-  }
+    (employee) => employee.id === verified.employee.id
+  ) || { ...verified.employee, status: "Aktivan" };
   document.getElementById("employeeLoginScreen").hidden = true;
   document.getElementById("employeeApp").hidden = false;
   renderEmployeePortal();
@@ -1149,8 +1161,14 @@ function renderLoginHint() {
 
 async function hydrateOnlineState() {
   if (!window.MarketizoRemote || window.location.protocol === "file:") return;
-  const result = await window.MarketizoRemote.load();
+  const revision = employeeAuthRevision;
+  const token = getEmployeeSession()?.token || "";
+  const result = await window.MarketizoRemote.load({ writeLocal: false });
+  // A pre-login or previous-account response must not replace the new view/cache.
+  if (!employeeAuthIsCurrent(revision) || (getEmployeeSession()?.token || "") !== token) return;
   if (result.payload) {
+    window.MarketizoRemote.adoptBaseline?.(result.payload);
+    window.MarketizoRemote.cache?.(result.payload);
     dailyRequirementOnline = true;
     const activeEmployeeId = activeEmployee?.id;
     const activeEmployeeEmail = activeEmployee?.email;
@@ -2287,6 +2305,7 @@ async function acknowledgeLeaderReport(reportId, button) {
 
 document.getElementById("employeeLoginForm").addEventListener("submit", async (event) => {
   event.preventDefault();
+  const revision = ++employeeAuthRevision;
   const form = event.currentTarget;
   const formData = new FormData(form);
   const email = String(formData.get("email") || "").trim().toLowerCase();
@@ -2298,7 +2317,7 @@ document.getElementById("employeeLoginForm").addEventListener("submit", async (e
     submitButton.textContent = "Prijavljivanje...";
   }
   const unlockLoginButton = () => {
-    if (!submitButton) return;
+    if (!submitButton || !employeeAuthIsCurrent(revision)) return;
     submitButton.disabled = false;
     submitButton.textContent = "Uloguj se";
   };
@@ -2308,17 +2327,19 @@ document.getElementById("employeeLoginForm").addEventListener("submit", async (e
   if (errorMessage) errorMessage.hidden = true;
   let response;
   let result = {};
+  let authenticatedEmployee = null;
   try {
     response = await fetchEmployeeAuth({ action: "login", email, password });
     result = await response.json().catch(() => ({}));
+    if (!employeeAuthIsCurrent(revision)) return;
     if (response.ok && result.employee) {
-      activeEmployee = state.employees.find((employee) =>
-        employee.id === result.employee.id || String(employee.email || "").toLowerCase() === result.employee.email
+      authenticatedEmployee = state.employees.find((employee) =>
+        employee.id === result.employee.id
       );
-      if (!activeEmployee) {
+      if (!authenticatedEmployee) {
         // Authentication already succeeded. Do not make the employee wait for
         // the multi-megabyte shared state; hydration continues in background.
-        activeEmployee = { ...result.employee, status: "Aktivan" };
+        authenticatedEmployee = { ...result.employee, status: "Aktivan" };
       }
     }
   } catch (error) {
@@ -2331,16 +2352,25 @@ document.getElementById("employeeLoginForm").addEventListener("submit", async (e
     window.clearTimeout(loginWatchdog);
     unlockLoginButton();
   }
-  if (!activeEmployee || !result.token) {
+  if (!employeeAuthIsCurrent(revision)) return;
+  if (!authenticatedEmployee || !result.token) {
     if (errorMessage) {
       errorMessage.textContent = result.error || "Login podaci nisu tačni. Pokušaj ponovo.";
       errorMessage.hidden = false;
     }
     return;
   }
+  if (!setEmployeeSession(authenticatedEmployee, result.token, result.expiresAt)) {
+    if (errorMessage) {
+      errorMessage.textContent = "Pregledač nije uspeo da sačuva prijavu. Ne briši podatke niti nacrte unosa; obrati se administratoru.";
+      errorMessage.hidden = false;
+    }
+    return;
+  }
+  activeEmployee = authenticatedEmployee;
   if (errorMessage) errorMessage.hidden = true;
-  setEmployeeSession(activeEmployee, result.token, result.expiresAt);
   await hydrateOnlineState();
+  if (!employeeAuthIsCurrent(revision, result.token)) return;
   activeEmployee = (state.employees || []).find((employee) => employee.id === result.employee.id) || activeEmployee;
   if (window.location.search) window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
   document.getElementById("employeeLoginScreen").hidden = true;
@@ -2858,6 +2888,7 @@ document.getElementById("ackLateBtn")?.addEventListener("click", async () => {
 });
 
 document.getElementById("logoutEmployee")?.addEventListener("click", () => {
+  employeeAuthRevision++;
   localStorage.removeItem(employeeSessionKey);
   try {
     const adminSession = JSON.parse(localStorage.getItem("marketizoAdminSession") || "null");
@@ -3091,6 +3122,7 @@ setupPasswordToggles();
 if (window.location.search) window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
 renderLoginHint();
 const initialEmployeeSession = getEmployeeSession();
+const initialEmployeeAuthRevision = employeeAuthRevision;
 showCachedEmployeeSession(initialEmployeeSession);
 onlineHydrationPromise = hydrateOnlineState();
 (async () => {
@@ -3101,9 +3133,9 @@ onlineHydrationPromise = hydrateOnlineState();
       new Promise((resolve) => window.setTimeout(resolve, 500)),
     ]).catch(() => null);
     restored = await restoreEmployeeSession();
-    if (restored) syncPendingWorkLogs({ notify: true });
+    if (restored && employeeAuthIsCurrent(initialEmployeeAuthRevision)) syncPendingWorkLogs({ notify: true });
   }
-  if (!restored) {
+  if (!restored && employeeAuthIsCurrent(initialEmployeeAuthRevision)) {
     document.documentElement.classList.remove("employee-session-cached");
     document.getElementById("employeeApp").hidden = true;
     document.getElementById("employeeLoginScreen").hidden = false;
@@ -3117,6 +3149,7 @@ onlineHydrationPromise = hydrateOnlineState();
     if (activeEmployee) renderEmployeePortal();
   });
 })().catch(() => {
+  if (!employeeAuthIsCurrent(initialEmployeeAuthRevision)) return;
   document.documentElement.classList.remove("employee-session-cached");
   document.getElementById("employeeApp").hidden = true;
   document.getElementById("employeeLoginScreen").hidden = false;
