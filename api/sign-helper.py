@@ -220,9 +220,10 @@ def client_identity_intro(doc, issuer, styles, de):
     subject = next((i for i, text in enumerate(raw[:first_clause]) if text in ("Predmet ugovora:", "Vertragsgegenstand:")), None) if first_clause else None
     if between is None or bank_end is None or subject is None or bank_end <= between:
         return None
-    subject_lines = raw[subject:subject+2]
+    subject_content = next((i for i in range(subject+1, first_clause) if raw[i]), subject+1)
+    subject_lines = [raw[subject], raw[subject_content]]
     left = raw[between+1:bank_end+1]
-    right = [text for i, text in enumerate(raw[bank_end+1:first_clause], bank_end+1) if i not in (subject,subject+1) and text not in ("und", "i", "Kunde:")]
+    right = [text for i, text in enumerate(raw[bank_end+1:first_clause], bank_end+1) if i not in (subject,subject_content) and text not in ("und", "i", "Kunde:")]
     rec = next((r for r in doc.get("recipients", []) if r.get("role") != "marketizo"), {})
     if rec.get("postalCode"):
         suffix = " (" + ("PLZ: " if de else "poštanski broj: ") + rec["postalCode"] + ")"
@@ -234,7 +235,16 @@ def client_identity_intro(doc, issuer, styles, de):
     flow = [Paragraph(plain(text), lead_style if i == 0 else styles["body"]) for i, text in enumerate(raw[:between]) if text]
     flow.extend([Spacer(1, 14), Paragraph(plain(raw[between]), styles["heading"])])
     flow.extend(identity_cards(left, right, de))
-    flow.extend([identity_paragraph(text, styles["body"]) for text in subject_lines if text])
+    flow.append(identity_paragraph(raw[subject], styles["body"]))
+    price_parts = []
+    for run in blocks[subject_content]["runs"]:
+        value = plain(run["text"], 10000)
+        if run.get("bold"): value = "<b>" + value + "</b>"
+        if run.get("italic"): value = "<i>" + value + "</i>"
+        if run.get("underline"): value = "<u>" + value + "</u>"
+        if run.get("strike"): value = "<strike>" + value + "</strike>"
+        price_parts.append(value)
+    flow.append(Paragraph("".join(price_parts), styles["body"]))
     flow.append(Spacer(1, 22))
     return flow, blocks[first_clause:], {"preamble": raw[:between], "left": left, "right": right, "subject": subject_lines, "language": "de" if de else "sr"}
 
@@ -297,6 +307,8 @@ def render_original(payload):
                 text = "<i>" + text + "</i>"
             if run.get("underline"):
                 text = "<u>" + text + "</u>"
+            if run.get("strike"):
+                text = "<strike>" + text + "</strike>"
             parts.append(text)
         text = "".join(parts)
         if block["type"] == "ordered":
@@ -332,7 +344,7 @@ def render_original(payload):
         raise ValueError("Onboarding rules must fit on two A4 pages")
     if compact_onboarding and len(writer.pages) != 1:
         raise ValueError("Onboarding rules must fit on one A4 page")
-    writer.add_metadata({"/MarketizoLayout": json.dumps({"version": 1, "blocks": layouts, "issuer": issuer, "language": "de" if de else "sr", "readingIntro": intro[2] if intro else None, "purpose": "onboarding" if onboarding else "codeks" if doc.get("category") == "other" and doc.get("note", "").startswith("marketizo-codeks:v1|") else "contract"}, ensure_ascii=False)})
+    writer.add_metadata({"/MarketizoLayout": json.dumps({"version": 1, "strikeTexts": list(dict.fromkeys(r["text"].strip() for b in doc["content"]["blocks"] for r in b["runs"] if r.get("strike") and r["text"].strip())), "blocks": layouts, "issuer": issuer, "language": "de" if de else "sr", "readingIntro": intro[2] if intro else None, "purpose": "onboarding" if onboarding else "codeks" if doc.get("category") == "other" and doc.get("note", "").startswith("marketizo-codeks:v1|") else "contract"}, ensure_ascii=False)})
     out = io.BytesIO(); writer.write(out); data = out.getvalue()
     return {"base64": base64.b64encode(data).decode(), "sha256": hashlib.sha256(data).hexdigest(), "renderer": VERSION}
 
@@ -547,7 +559,7 @@ def preview_pdf(payload):
         pages.append(readable)
     # Older frozen PDFs predate explicit language metadata. Their fixed signature labels identify the language.
     language = layout.get("language") or ("de" if "Unterzeichnet am:" in "\n".join(full_text) else "sr")
-    return {"pdfSha256": digest, "language": language, "pages": pages, "issuer": layout.get("issuer", {}), "purpose": layout.get("purpose", "contract"), "readingIntro": layout.get("readingIntro")}
+    return {"pdfSha256": digest, "language": language, "pages": pages, "issuer": layout.get("issuer", {}), "purpose": layout.get("purpose", "contract"), "readingIntro": layout.get("readingIntro"), "strikeTexts": layout.get("strikeTexts", [])}
 
 
 def dispatch(payload):

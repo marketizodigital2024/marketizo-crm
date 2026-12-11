@@ -76,7 +76,7 @@
       const el = node(block.type === 'heading' || clauseHeading ? (block.level === 2 ? 'h3' : 'h2') : block.type === 'bullet' || block.type === 'ordered' ? 'li' : 'p', null);
       for (const run of block.runs) {
         let text = document.createTextNode(run.text);
-        for (const [mark, tag] of [['underline', 'u'], ['italic', 'em'], ['bold', 'strong']]) if (run[mark]) { const wrapper = node(tag, null); wrapper.append(text); text = wrapper; }
+        for (const [mark, tag] of [['strike', 's'], ['underline', 'u'], ['italic', 'em'], ['bold', 'strong']]) if (run[mark]) { const wrapper = node(tag, null); wrapper.append(text); text = wrapper; }
         el.append(text);
       }
       if (!el.textContent) el.append(document.createElement('br'));
@@ -96,7 +96,7 @@
         if (n.nodeType === Node.TEXT_NODE) { if (n.textContent) runs.push({ text: n.textContent, ...marks }); return; }
         if (n.nodeType !== Node.ELEMENT_NODE || skip.has(n.tagName)) return;
         if (n.tagName === 'BR') { runs.push({ text: '\n', ...marks }); return; }
-        const next = { bold: marks.bold || ['B', 'STRONG'].includes(n.tagName), italic: marks.italic || ['I', 'EM'].includes(n.tagName), underline: marks.underline || n.tagName === 'U' };
+        const next = { bold: marks.bold || ['B', 'STRONG'].includes(n.tagName), italic: marks.italic || ['I', 'EM'].includes(n.tagName), strike: marks.strike || ['S','STRIKE','DEL'].includes(n.tagName), underline: marks.underline || n.tagName === 'U' };
         for (const c of n.childNodes) visit(c, next);
       }
       visit(root, { bold: false, italic: false, underline: false });

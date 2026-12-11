@@ -66,10 +66,20 @@
   if(d.revision&&['draft','ready'].includes(d.status))await api({},{action:'archive',id:d.id,kind:'document',revision:d.revision,commandId:state.archiveCommand||=crypto.randomUUID()});
   state.record=null;state.archiveCommand=null;state.savePending=null;state.pdfPending=null;state.frozenFingerprint=null;state.preparedSha='';
  }
+
+ function applyStrikeTexts(root,values){
+  for(const value of (Array.isArray(values)?values:[])){
+   if(typeof value!=='string'||!value.trim())continue;
+   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];
+   while(walker.nextNode())if(walker.currentNode.parentElement?.tagName!=='S'&&walker.currentNode.textContent.includes(value)&&/€\s+\d[\d.]*\s*€/.test(walker.currentNode.textContent))nodes.push(walker.currentNode);
+   for(const text of nodes){const fragment=document.createDocumentFragment(),parts=text.textContent.split(value);parts.forEach((part,i)=>{if(i){const strike=document.createElement('s');strike.textContent=value;fragment.append(strike);}fragment.append(document.createTextNode(part));});text.replaceWith(fragment);}
+  }
+ }
  function renderPreview(preview){
   if(!Array.isArray(preview.pages)||!preview.pages.length||!preview.pages.some(p=>p.some(b=>b.text)))throw Error('Pregled nije učitan. Pokušaj ponovo.');
   $('quickPreview').replaceChildren(...preview.pages.map((blocks,i)=>{const section=node('section',null,{class:'quick-preview-page'});section.append(node('p',`Strana ${i+1} / ${preview.pages.length}`,{class:'quick-page-number'}));for(const b of blocks){const p=node(b.heading?'h3':'p',null);if(Array.isArray(b.columns)&&b.columns.length===2){p.className='party-row';p.append(...b.columns.map(text=>node('span',text)));}else p.textContent=b.text;section.append(p);}return section;}));
   if(preview.issuer){const issuer=node('p',[preview.issuer.name,preview.issuer.address,preview.issuer.email].filter(Boolean).join(' · '),{class:'quick-preview-issuer'});$('quickPreview').prepend(issuer);}
+  applyStrikeTexts($('quickPreview'),preview.strikeTexts);
   $('quickPreview').scrollTop=0;
  }
  async function review(existing=false){
