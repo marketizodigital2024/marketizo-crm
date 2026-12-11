@@ -48,7 +48,7 @@ process.env.SIGN_LEGAL_ENTITY='Fixture Company';process.env.SIGN_LEGAL_ADDRESS='
     const fields={name:'Fixture Client '+ids.length,company:'Fixture Company '+ids.length,address:'Fixture Address',postalCode:'1010',country:'AT',taxId:'TEST-ONLY'};
     assert.equal((await rpc('completion_submit',{sessionDigest,fields})).ok,true);
     const data=await rpc('completion_render_data',{sessionDigest}),filled=personalizeDocument(data.document),filledText=filled.content.blocks.flatMap(b=>b.runs.map(r=>r.text)).join('\n');
-    assert.equal(data.document.contractDetails.guarantee.goal,goal);assert.ok(filledText.includes('[X] '+(goal==='leads'?'LEADS':'REACH')));assert.ok(filledText.includes(fields.name));assert.ok(filledText.includes('Fixture Address'));assert.ok(filledText.includes('997 €'));assert.ok(!filledText.includes('2026-11-12'));
+    assert.equal(data.document.contractDetails.guarantee.goal,goal);assert.ok(filledText.includes('[X] '+(goal==='leads'?'LEADS':'REACH')));assert.ok(filledText.includes(fields.name));assert.ok(filledText.includes('Fixture Address'));assert.ok(filledText.includes(key.startsWith('starter')?'1.297 €':'1.997 €'));assert.ok(!filledText.includes('2026-11-12'));
     const pdf=Buffer.from('%PDF-personalized-fixture-'+key+goal),pdfSha256=hash(pdf);
     assert.equal((await rpc('completion_pdf_store',{sessionDigest,inputSha256:data.inputSha256,document:filled,pdfBase64:pdf.toString('base64'),pdfSha256,renderer:'fixture'})).ok,true);
     await rpc('pdf',{sessionDigest});
