@@ -53,17 +53,26 @@
     return window.location.protocol === "file:";
   }
 
+  // This is an optional browser snapshot, never the durable pending-work queue.
+  const MAX_CACHE_CHARS = 512 * 1024;
+  let cacheUnavailable = false;
+
   function setLocal(payload) {
-    // Cached state is optional; durable pending work entries use a separate queue.
-    // Never evict legacy caches or pending entries to make room.
+    if (cacheUnavailable) return false;
     try {
       const safe = { ...(payload || {}) };
       if (Array.isArray(safe.employees)) safe.employees = safe.employees.map(({ password, ...employee }) => employee);
       if (Array.isArray(safe.clients)) safe.clients = safe.clients.map(({ loginPassword, ...client }) => client);
-      localStorage.setItem(storageKey(), JSON.stringify(safe));
+      const serialized = JSON.stringify(safe);
+      // Large state remains in memory and on the server. Do not fill localStorage
+      // or disturb legacy recovery snapshots, sessions, or pending work.
+      if (serialized.length > MAX_CACHE_CHARS) return false;
+      localStorage.setItem(storageKey(), serialized);
       return true;
     } catch (error) {
-      console.warn("CRM cache unavailable; online state remains authoritative", error?.name || "StorageError");
+      // A full/disabled browser store must never block online reads or saves.
+      // Avoid retrying a synchronous failing write on every poll and save.
+      cacheUnavailable = true;
       return false;
     }
   }
