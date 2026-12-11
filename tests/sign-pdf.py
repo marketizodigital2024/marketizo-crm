@@ -18,6 +18,32 @@ spec.loader.exec_module(helper)
 
 
 class SignPdfTests(unittest.TestCase):
+
+    def test_discount_strike_renders_and_survives_pdf_preview(self):
+        def block(text):
+            return {"type":"paragraph","runs":[{"text":text}]}
+        price={"type":"paragraph","runs":[{"text":"Marketizo Starter paket – "},{"text":"1.497 €","strike":True},{"text":" "},{"text":"1.297 €","bold":True},{"text":" (neto) mesečno"}]}
+        doc={"title":"Discount fixture","category":"clients","contractDetails":{"language":"sr","audience":"client"},
+             "recipients":[{"email":"fixture@example.com","role":"counterparty"}],
+             "content":{"version":1,"blocks":[block("UGOVOR"),block("Između:"),block("Marketizo Digital e.U."),block("IBAN: TEST"),
+             block(""),block("Predmet ugovora:"),block(""),price,block("Firma: TEST"),block("Klauzula 1: Opis usluga"),block("Usluga.")]}}
+        paragraphs=[]
+        original_paragraph=helper.Paragraph
+        def capture(text,*args,**kwargs):
+            paragraphs.append(text)
+            return original_paragraph(text,*args,**kwargs)
+        with patch.object(helper,"Paragraph",side_effect=capture):
+            rendered=helper.render_original({"document":doc})
+        self.assertTrue(any("<strike>1.497 €</strike>" in text for text in paragraphs))
+        raw=base64.b64decode(rendered["base64"])
+        reader=PdfReader(io.BytesIO(raw))
+        layout=json.loads(reader.metadata["/MarketizoLayout"])
+        self.assertEqual(layout["strikeTexts"],["1.497 €"])
+        self.assertIn("Marketizo Starter paket",layout["readingIntro"]["subject"][1])
+        self.assertFalse(any("Marketizo Starter paket" in text for text in layout["readingIntro"]["right"]))
+        preview=helper.preview_pdf({"pdfBase64":rendered["base64"],"pdfSha256":rendered["sha256"]})
+        self.assertEqual(preview["strikeTexts"],["1.497 €"])
+
     def test_readable_onboarding_two_pages_and_frozen_signature(self):
         doc = {"title":"Pravila saradnje — Marketizo Digital", "note":"marketizo-onboarding:v4", "category":"clients", "recipientCompletion":True,
                "recipients":[{"name":"Marketizo Test","company":"TEST","email":"","country":"AT","role":"counterparty"}],
