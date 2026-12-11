@@ -14,7 +14,7 @@
  });
  (async()=>{try{
   source=await api();$('title').textContent=source.title;document.title=source.title+' — Marketizo';
-  for(const block of source.content.blocks){const p=document.createElement(block.type==='heading'?'h2':'p');for(const run of block.runs){const span=document.createElement(run.bold?'strong':'span');span.textContent=run.text;p.append(span);}$('content').append(p);}
+  for(const block of source.content.blocks){const p=document.createElement(block.type==='heading'?'h2':'p');for(const run of block.runs){const span=document.createElement(run.strike?'s':run.bold?'strong':'span');span.textContent=run.text;p.append(span);}$('content').append(p);}
   $('contract').hidden=false;$('start').disabled=false;message('');
  }catch(e){message(e.message,true);}})();
 })();
