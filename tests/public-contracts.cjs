@@ -27,8 +27,8 @@ process.env.SIGN_LEGAL_ENTITY='Fixture Company';process.env.SIGN_LEGAL_ADDRESS='
   const ids=[];
   for(const key of ['starter-3','starter-6','enterprise-3','enterprise-6']){
    const s=source(key),text=s.document.content.blocks.flatMap(b=>b.runs.map(r=>r.text)).join('\n');
-   assert.ok(text.includes(key.startsWith('starter')?'997 €':'1.997 €'));assert.ok(text.includes('minimalni period od '+key.at(-1)+' mesec'));
-   assert.equal(s.document.contractDetails.startDate,'');assert.equal(s.document.contractDetails.place,'');assert.equal(s.document.recipients[0].email,'');
+   assert.ok(text.includes(key.startsWith('starter')?'1.297 €':'1.997 €'));assert.ok(text.includes('minimalni period od '+key.at(-1)+' mesec'));
+   assert.ok(text.includes('pokretanja prve plaćene kampanje'));assert.ok(text.includes('13.3 Korišćenje veštačke inteligencije'));assert.ok(s.document.content.blocks.some(b=>b.runs.some(r=>r.strike && r.text.trim()===(key.startsWith('starter')?'1.497 €':'2.197 €'))));assert.ok(text.includes('Poštanski broj:'));assert.ok(text.includes('Zemlja:'));assert.equal(s.document.contractDetails.startDate,'');assert.equal(s.document.contractDetails.place,'');assert.equal(s.document.recipients[0].email,'');
    const before=(await db.query('select count(*) n from marketizo_sign_documents')).rows[0].n,read=await request(key);
    assert.equal(read.status,200);assert.equal(read.headers['Cache-Control'],'private, no-store');assert.equal((await db.query('select count(*) n from marketizo_sign_documents')).rows[0].n,before,'Opening shared link creates no client record');
    assert.equal(JSON.stringify(read.body).includes('templateId'),false);
@@ -48,7 +48,7 @@ process.env.SIGN_LEGAL_ENTITY='Fixture Company';process.env.SIGN_LEGAL_ADDRESS='
     const fields={name:'Fixture Client '+ids.length,company:'Fixture Company '+ids.length,address:'Fixture Address',postalCode:'1010',country:'AT',taxId:'TEST-ONLY'};
     assert.equal((await rpc('completion_submit',{sessionDigest,fields})).ok,true);
     const data=await rpc('completion_render_data',{sessionDigest}),filled=personalizeDocument(data.document),filledText=filled.content.blocks.flatMap(b=>b.runs.map(r=>r.text)).join('\n');
-    assert.equal(data.document.contractDetails.guarantee.goal,goal);assert.ok(filledText.includes('[X] '+(goal==='leads'?'LEADS':'REACH')));assert.ok(filledText.includes(fields.name));assert.ok(filledText.includes('Fixture Address'));assert.ok(filledText.includes('997 €'));assert.ok(!filledText.includes('2026-11-12'));
+    assert.equal(data.document.contractDetails.guarantee.goal,goal);assert.ok(filledText.includes('[X] '+(goal==='leads'?'LEADS':'REACH')));assert.ok(filledText.includes(fields.name));assert.ok(filledText.includes('Fixture Address'));assert.ok(filledText.includes(key.startsWith('starter')?'1.297 €':'1.997 €'));assert.ok(!filledText.includes('2026-11-12'));
     const pdf=Buffer.from('%PDF-personalized-fixture-'+key+goal),pdfSha256=hash(pdf);
     assert.equal((await rpc('completion_pdf_store',{sessionDigest,inputSha256:data.inputSha256,document:filled,pdfBase64:pdf.toString('base64'),pdfSha256,renderer:'fixture'})).ok,true);
     await rpc('pdf',{sessionDigest});
