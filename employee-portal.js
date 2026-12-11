@@ -2064,6 +2064,22 @@ async function acknowledgeWeeklyQuestionnaire(reportId, button) {
   }
 }
 
+function syncLeaderReportDate(dateInput, peopleIds, selectedEmployee = "") {
+  if (!dateInput) return;
+  const actorId = activeEmployee.id;
+  if (dateInput.dataset.reportActor !== actorId) {
+    dateInput.dataset.reportActor = actorId;
+    delete dateInput.dataset.manualDate;
+  }
+  if (dateInput.dataset.manualDate === "true" && dateInput.value) return;
+  const today = currentDateKey();
+  const belongs = item => peopleIds.has(item.employeeId) && (!selectedEmployee || item.employeeId === selectedEmployee);
+  const latest = items => items.reduce((date, item) =>
+    belongs(item) && /^\d{4}-\d{2}-\d{2}$/.test(item.date || "") && item.date <= today && item.date > date ? item.date : date, "");
+  const reports = (state.employeeReports || []).filter(report => report.isFinalDailyReport === true && !report.isAutomaticRollup);
+  dateInput.value = latest(reports) || latest(state.employeeWorkLogs || []) || today;
+}
+
 function renderLeaderReportsPage() {
   const nav = document.getElementById("leaderReportsNav");
   const page = document.getElementById("employeeReportsTab");
@@ -2082,14 +2098,19 @@ function renderLeaderReportsPage() {
   const peopleIds = new Set(people.map((employee) => employee.id));
   const dateInput = document.getElementById("leaderLiveReportDate");
   const employeeInput = document.getElementById("leaderLiveReportEmployee");
-  if (dateInput && !dateInput.value) dateInput.value = currentDateKey();
-  const selectedDate = dateInput?.value || currentDateKey();
   const previousEmployee = employeeInput?.value || "";
   if (employeeInput) {
     employeeInput.innerHTML = `<option value="">Svi zaposleni ispod mene</option>${people.map((employee) => `<option value="${escapePortalText(employee.id)}">${escapePortalText(employee.name)}</option>`).join("")}`;
     if (peopleIds.has(previousEmployee)) employeeInput.value = previousEmployee;
   }
   const selectedEmployee = employeeInput?.value || "";
+  syncLeaderReportDate(dateInput, peopleIds, selectedEmployee);
+  const selectedDate = dateInput?.value || currentDateKey();
+  const dateNotice = document.getElementById("leaderReportDateNotice");
+  if (dateNotice) {
+    dateNotice.hidden = dateInput?.dataset.manualDate === "true" || selectedDate === currentDateKey();
+    dateNotice.textContent = `Poslednji dostupan pregled: ${formatDate(selectedDate)}`;
+  }
   const visiblePeople = selectedEmployee ? people.filter((employee) => employee.id === selectedEmployee) : people;
   const visibleIds = new Set(visiblePeople.map((employee) => employee.id));
   const search = (document.getElementById("reportSearch")?.value || "").trim().toLocaleLowerCase("sr-Latn");
@@ -2203,7 +2224,7 @@ async function refreshReportInbox(force = false) {
     const currentDialog = document.querySelector("dialog[open]");
     if (currentDialog && currentDialog.id !== "leaderReportsDialog") return;
     if (changed) state.employeeReports = result.reports;
-    renderLeaderReportStatus();
+    renderLeaderReportsPage();
   } catch (error) {
     if (force) showToast("Izveštaji nisu osveženi", error?.message || "Pokušaj ponovo.", "warn");
   } finally {
@@ -2991,7 +3012,10 @@ document.querySelectorAll("[data-report-view]").forEach(button => button.addEven
 document.getElementById("employeeWeeklyReportPeriod")?.addEventListener("change", renderWeeklyQuestionnaires);
 
 document.getElementById("reportSearch")?.addEventListener("input", renderLeaderReportsPage);
-document.getElementById("leaderLiveReportDate")?.addEventListener("change", renderLeaderReportsPage);
+document.getElementById("leaderLiveReportDate")?.addEventListener("change", (event) => {
+  event.target.dataset.manualDate = event.target.value ? "true" : "";
+  renderLeaderReportsPage();
+});
 document.getElementById("leaderReportsNav")?.addEventListener("click", refreshLeaderReportsFromRemote);
 document.getElementById("leaderMeetingEmployee")?.addEventListener("change", renderLeaderMeetingsPage);
 document.getElementById("leaderMeetingDate")?.addEventListener("change", renderLeaderMeetingsPage);
@@ -3005,7 +3029,10 @@ document.getElementById("leaderMeetingReset")?.addEventListener("click", () => {
 document.getElementById("leaderMeetingsNav")?.addEventListener("click", refreshLeaderMeetingsFromRemote);
 document.getElementById("leaderLiveReportToday")?.addEventListener("click", () => {
   const dateInput = document.getElementById("leaderLiveReportDate");
-  if (dateInput) dateInput.value = currentDateKey();
+  if (dateInput) {
+    dateInput.value = currentDateKey();
+    dateInput.dataset.manualDate = "true";
+  }
   renderLeaderReportsPage();
 });
 
@@ -3013,6 +3040,7 @@ document.getElementById("leaderLiveReportPreviousWorkday")?.addEventListener("cl
   const dateInput = document.getElementById("leaderLiveReportDate");
   if (!dateInput) return;
   dateInput.value = previousWorkingDay();
+  dateInput.dataset.manualDate = "true";
   const history = document.getElementById("leaderReportWorkHistory");
   if (history) history.open = true;
   renderLeaderReportsPage();
