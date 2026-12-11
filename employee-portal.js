@@ -1040,7 +1040,7 @@ function setupDailyMinuteProgress() {
     const approvedAbsence = employeeAbsences().some(absence =>
       absence.status === "Odobreno" && absence.startDate <= date && date <= absence.endDate);
     const reportDay = logged > 0 || (isAustrianWorkingDay(date) && !approvedAbsence);
-    reportButton.hidden = !employedOnDate || !reportDay || date > currentDateKey() || hasFinalDailyReport(date);
+    reportButton.hidden = ["emp-miljan", "emp-ivana"].includes(activeEmployee.id) || !employedOnDate || !reportDay || date > currentDateKey() || hasFinalDailyReport(date);
     title.textContent = date === currentDateKey()
       ? `Danas · ${formatDate(date)}`
       : `Izabrani dan · ${formatDate(date)}`;
@@ -2579,6 +2579,7 @@ let dailyRequirementOnline = false;
 let dailyRequirementRetryDate = "";
 
 function overdueDailyReportDate() {
+  if (["emp-miljan", "emp-ivana"].includes(activeEmployee?.id)) return "";
   if (onDemandReporting()) return "";
   if (typeof window !== "undefined" && window.MarketizoReportGate) return "";
   if (!dailyRequirementOnline || !activeEmployee || document.getElementById("employeeApp")?.hidden) return "";
@@ -2590,6 +2591,8 @@ function overdueDailyReportDate() {
 }
 
 function renderOverdueDailyReport() {
+  const info = document.getElementById("dailyReportInfoCard");
+  if (info) info.hidden = ["emp-miljan", "emp-ivana"].includes(activeEmployee?.id);
   const date = overdueDailyReportDate();
   const button = document.getElementById("overdueDailyReportButton");
   if (button) {
@@ -2601,6 +2604,7 @@ function renderOverdueDailyReport() {
 }
 
 function openDailyReportDialog(date) {
+  if (["emp-miljan", "emp-ivana"].includes(activeEmployee?.id)) return;
   const dialog = document.getElementById("dailyReportDialog");
   const form = document.getElementById("dailyReportForm");
   if (!dialog || !form || !date || hasFinalDailyReport(date) || document.querySelector("dialog[open], form[data-work-saving='true'], form[data-saving='true']")) return;

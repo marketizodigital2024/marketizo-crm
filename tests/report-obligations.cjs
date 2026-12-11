@@ -30,3 +30,16 @@ p.employeeWorkLogs.push({id:'actual-work',employeeId:'worker',date:'2026-11-26',
 assert(core.policy(p,employee,weekly,now),'Actual work during leave requires a report');
 assert.equal(core.policy(p,employee,p.employeeReports.find(r=>r.date==='2026-11-26'&&r.isFinalDailyReport),now).needsTime,false);
 console.log('PASS report obligations: deterministic durable backlog, rollout boundary, manual completion, Vienna/DST deadlines, part time, absences, leader exemptions, unrelated data preservation');
+
+for(const id of ['emp-miljan','emp-ivana']){
+ const owner={...employee,id,isLeader:true};
+ const state={employees:[owner],employeeReports:[],employeeWorkLogs:[{employeeId:id,date:'2026-11-26',minutes:100}],employeeAbsences:[]};
+ const before=JSON.stringify(state.employeeWorkLogs);
+ core.ensure(state,now);
+ assert(!state.employeeReports.some(r=>r.isFinalDailyReport),'Owners do not receive daily obligations');
+ assert(state.employeeReports.some(r=>r.isWeeklyQuestionnaire),'Weekly policy remains unchanged');
+ state.employeeReports.push({id:'old-daily',employeeId:id,date:'2026-11-26',isFinalDailyReport:true,isAutomaticRollup:true});
+ assert(!core.pending(state,owner,now).some(r=>r.kind==='daily'),'Existing daily backlog no longer blocks owners');
+ assert.equal(JSON.stringify(state.employeeWorkLogs),before,'Time entries remain unchanged');
+}
+console.log('PASS Miljan/Ivana daily exemption: no new or historical daily blockers; weekly reports and time entries preserved');
