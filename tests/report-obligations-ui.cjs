@@ -4,11 +4,13 @@ const source=fs.readFileSync(__dirname+'/../report-obligations.js','utf8');
 const nodes=new Map(),events={},storage=new Map();let response,fail=false,dailyOpens=[],clientOpens=[];
 function node(id){if(nodes.has(id))return nodes.get(id);const n={id,value:'',textContent:'',innerHTML:'',hidden:false,open:false,dataset:{},listeners:{},elements:{},addEventListener(t,fn){this.listeners[t]=fn;},showModal(){this.open=true;},close(){this.open=false;},reset(){},};nodes.set(id,n);return n;}
 const task={id:'daily-worker',employeeId:'worker',kind:'daily',periodStart:'2026-11-25',periodEnd:'2026-11-25',dueDate:'2026-11-25',dueTime:'17:30',overdue:true,needsTime:false};
-response={ok:true,actorId:'worker',pending:[task],reports:[],people:[]};
+response={ok:true,serverDate:'2026-11-26',actorId:'worker',pending:[task],reports:[],people:[]};
 const ctx={activeEmployee:{id:'worker'},formatDate:x=>x,escapePortalText:x=>String(x).replaceAll('<','&lt;'),employeeApiHeaders:()=>({}),loggedMinutesForDate:()=>60,saveWeeklyDraft(){},weeklyDraftKey:id=>'draft:'+id,openDailyReportDialog:date=>{dailyOpens.push(date);node('dailyReportForm').dataset.reportDate=date;node('dailyReportDialog').showModal();},AbortController,Date,Intl,Event:class{},localStorage:{getItem:k=>storage.get(k)},document:{hidden:false,getElementById:node,querySelector:s=>s==='dialog[open]'?[...nodes.values()].find(n=>n.open):null,querySelectorAll:()=>[],addEventListener:(t,fn)=>events[t]=fn},window:{setTimeout:()=>1,clearTimeout(){},setInterval(fn){ctx.tick=fn;},addEventListener(){},MarketizoClientReports:{open:id=>clientOpens.push(id)}},fetch:async()=>({ok:!fail,json:async()=>fail?{ok:false,error:'offline'}:structuredClone(response)})};
 vm.createContext(ctx);vm.runInContext(source,ctx);const flush=async()=>{for(let i=0;i<5;i++)await new Promise(r=>setImmediate(r));};
 (async()=>{
   await flush();assert.equal(node('reportGateDialog').open,true,'Overdue report blocks without a dismiss action');
+  response.serverDate='2026-11-25';await ctx.window.MarketizoReportGate.refresh(true);assert.equal(node('reportGateDialog').open,false,'Current-day daily report never locks the UI');
+  response.serverDate='2026-11-26';await ctx.window.MarketizoReportGate.refresh(true);assert.equal(node('reportGateDialog').open,true,'Prior-day daily report still locks the UI');
   let prevented=false;node('reportGateDialog').listeners.cancel({preventDefault(){prevented=true;}});assert(prevented,'Escape cannot bypass gate');
   node('reportGateOpen').listeners.click();assert.deepEqual(dailyOpens,['2026-11-25']);assert(node('closeDailyReportDialog').hidden);assert(node('dailyReportLater').hidden);
   fail=true;await ctx.window.MarketizoReportGate.refresh(true);assert(node('dailyReportDialog').open,'Failed network check retains required form');assert(node('reportObligationError').hidden===false);
