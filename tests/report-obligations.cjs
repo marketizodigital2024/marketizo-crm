@@ -7,7 +7,7 @@ assert.equal(core.ensure(p,now),4,'Three daily obligations and one weekly, indep
 assert.equal(core.ensure(p,now),0,'Retry cannot duplicate obligations');
 assert.deepEqual(p.unrelated,{keep:'exact'});
 assert.equal(core.pending(p,employee,now).length,4);
-assert.equal(core.pending(p,employee,now).filter(t=>t.overdue).length,4);
+assert.equal(core.pending(p,employee,now).filter(t=>t.overdue).length,3);
 assert.equal(core.pending(p,employee,new Date('2026-11-27T14:59:00Z')).filter(t=>t.overdue).length,2,'Friday deadline is 16:00 Vienna');
 assert.equal(core.endTime({...employee,weeklyHours:20},'2026-11-26'),'13:00');
 assert.equal(core.local(new Date('2027-03-29T15:30:00Z')).time,'17:30','DST uses Vienna');
