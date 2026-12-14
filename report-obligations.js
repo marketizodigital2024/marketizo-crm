@@ -8,7 +8,7 @@
   let data=null,busy=false,actor='',last=0,lockedId='',allowTime='',currentCategory='daily';
   function own(){return data && activeEmployee && data.actorId===activeEmployee.id?(data.pending||[]).filter(x=>x.employeeId===activeEmployee.id):[];}
   function title(task){return `${names[task.kind]} · ${formatDate(task.periodStart)}${task.periodEnd!==task.periodStart?' – '+formatDate(task.periodEnd):''}`;}
-  function overdue(){return own().filter(x=>x.overdue);}
+  function overdue(){return own().filter(x=>x.overdue && (x.kind!=='daily' || x.dueDate < data.serverDate));}
   function required(id){return overdue().some(x=>x.id===id);}
   function renderList(){
     const panel=el('reportObligationsPanel');if(!panel)return;

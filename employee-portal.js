@@ -1938,12 +1938,15 @@ document.getElementById("leaderMeetingForm")?.addEventListener("submit", async e
 
 function weeklyReportsForLeader() {
   const peopleIds = new Set(leaderReportPeople().map((employee) => employee.id));
-  return (state.employeeReports || []).filter((report) => report.isWeeklyQuestionnaire === true && peopleIds.has(report.employeeId));
+  return (state.employeeReports || []).filter((report) => report.isWeeklyQuestionnaire === true && peopleIds.has(report.employeeId) && (report.submittedAt || !weeklyReportingExempt((state.employees || []).find(e => e.id === report.employeeId))));
 }
 
 // Required weekly tasks are derived from confirmed state on every refresh.
+function weeklyReportingExempt(employee = activeEmployee) {
+  return [].concat(employee?.positions || employee?.position || []).some(role => String(role).split(/\s*[/,;|\n]\s*/).some(part => /^snimatelj(?:\s+leader)?$/i.test(part.trim())));
+}
 function requiredWeeklyTask() {
-  if (onDemandReporting()) return null;
+  if (weeklyReportingExempt() || onDemandReporting()) return null;
   if (typeof window !== "undefined" && window.MarketizoReportGate) return null;
   if (!activeEmployee) return null;
   const today = currentDateKey();
