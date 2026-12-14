@@ -1946,7 +1946,8 @@ function weeklyReportingExempt(employee = activeEmployee) {
   return [].concat(employee?.positions || employee?.position || []).some(role => String(role).split(/\s*[/,;|\n]\s*/).some(part => /^snimatelj(?:\s+leader)?$/i.test(part.trim())));
 }
 function requiredWeeklyTask() {
-  if (weeklyReportingExempt() || onDemandReporting()) return null;
+  if (onDemandReporting()) return null;
+  if ([].concat(activeEmployee?.positions || activeEmployee?.position || []).some(role => String(role).split(/\s*[/,;|\n]\s*/).some(part => /^snimatelj(?:\s+leader)?$/i.test(part.trim())))) return null;
   if (typeof window !== "undefined" && window.MarketizoReportGate) return null;
   if (!activeEmployee) return null;
   const today = currentDateKey();
