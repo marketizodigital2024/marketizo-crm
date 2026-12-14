@@ -7,6 +7,7 @@
   const escape = value => escapePortalText(String(value || ''));
   const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase();
   const draftKey = report => `marketizoClientWeekly:${activeEmployee?.id}:${report.id}`;
+  const weeklyReportingExempt = employee => [].concat(employee?.positions || employee?.position || []).some(role => String(role).split(/\s*[/,;|\n]\s*/).some(part => /^snimatelj(?:\s+leader)?$/i.test(part.trim())));
   const ownPending = () => reports.filter(r => !activeEmployee?.isLeader && activeEmployee?.reportingMode !== 'on_demand' && !weeklyReportingExempt(activeEmployee) && r.employeeId === activeEmployee?.id && !r.submittedAt && r.clients?.length).sort((a, b) => a.date.localeCompare(b.date))[0];
   const canReadTeamReport = report => activeEmployee?.isLeader && report.employeeId !== activeEmployee.id &&
     (report.recipientId === activeEmployee.id || ['emp-miljan', 'emp-ivana'].includes(activeEmployee.id));
