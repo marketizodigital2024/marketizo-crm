@@ -25,6 +25,15 @@ assert.equal(flexible.weeklyHours,20);
 const source=fs.readFileSync(__dirname+'/../employee-portal.js','utf8');
 function named(name){const start=source.indexOf('function '+name+'(');assert(start>=0);return source.slice(start,source.indexOf('\n}',start)+2);}
 const ctx={activeEmployee:flexible,dailyRequirementOnline:true};vm.createContext(ctx);
-vm.runInContext(['onDemandReporting','missingWorkDate','requiredWeeklyTask','overdueDailyReportDate'].map(named).join('\n'),ctx);
+vm.runInContext(['weeklyReportingExempt','onDemandReporting','missingWorkDate','requiredWeeklyTask','overdueDailyReportDate'].map(named).join('\n'),ctx);
 assert.equal(ctx.missingWorkDate(),'');assert.equal(ctx.requiredWeeklyTask(),null);assert.equal(ctx.overdueDailyReportDate(),'');
 console.log('PASS explicit on-demand reports: no legacy/new blockers with 0/1/2 shoots, Austrian part-time unchanged, time records and contracted hours preserved, portal fallback unblocked');
+
+// Filming keeps daily records but no longer owes either weekly form.
+assert(!p.employeeReports.some(r=>r.employeeId===austrian.id && r.isWeeklyQuestionnaire));
+assert.equal(core.policy(p,austrian,{id:'weekly',isWeeklyQuestionnaire:true,weekKey:'2026-11-23',date:'2026-11-27'},now),null);
+assert.equal(core.policy(p,austrian,{id:'clients',isClientWeeklyReport:true,periodStart:'2026-11-23',periodEnd:'2026-11-29',date:'2026-11-30',clients:[{}]},now),null);
+const daily={id:'today',employeeId:austrian.id,isFinalDailyReport:true,isAutomaticRollup:true,date:'2026-12-01'};
+assert.equal(core.policy(p,austrian,daily,now).overdue,false,'Current day never blocks, including after scheduled end');
+assert.equal(core.policy(p,austrian,daily,new Date('2026-12-02T08:00:00Z')).overdue,true,'Prior day still requires completion');
+console.log('PASS filming weekly exemptions and current-day daily gate');
