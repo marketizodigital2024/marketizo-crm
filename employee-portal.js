@@ -1021,10 +1021,8 @@ function setupDailyMinuteProgress() {
   form.dataset.dailyProgressReady = "true";
   const progress = document.createElement("section");
   progress.className = "daily-minute-progress";
-  progress.innerHTML = `<div><span id="dailyMinuteTitle">Učinak za izabrani dan</span><strong id="dailyMinuteStatus">0 min</strong></div><div class="daily-minute-track"><span id="dailyMinuteBar"></span></div><p id="dailyMinuteMessage"></p><button id="dailyReportPromptButton" class="secondary-button" type="button" hidden>Pošalji dnevni izveštaj lideru</button>`;
+  progress.innerHTML = `<div><span id="dailyMinuteTitle">Učinak za izabrani dan</span><strong id="dailyMinuteStatus">0 min</strong></div><div class="daily-minute-track"><span id="dailyMinuteBar"></span></div><p id="dailyMinuteMessage"></p>`;
   form.insertAdjacentElement("afterbegin", progress);
-  const reportButton = progress.querySelector("#dailyReportPromptButton");
-  reportButton.addEventListener("click", () => openDailyReportDialog(dateInput.value || currentDateKey()));
   const render = () => {
     if (!activeEmployee) return;
     const date = dateInput.value || currentDateKey();
@@ -1035,12 +1033,6 @@ function setupDailyMinuteProgress() {
     const status = progress.querySelector("#dailyMinuteStatus");
     const bar = progress.querySelector("#dailyMinuteBar");
     const message = progress.querySelector("#dailyMinuteMessage");
-    const employedOnDate = (!activeEmployee.startDate || activeEmployee.startDate <= date) &&
-      (!activeEmployee.endDate || date <= activeEmployee.endDate);
-    const approvedAbsence = employeeAbsences().some(absence =>
-      absence.status === "Odobreno" && absence.startDate <= date && date <= absence.endDate);
-    const reportDay = logged > 0 || (isAustrianWorkingDay(date) && !approvedAbsence);
-    reportButton.hidden = ["emp-miljan", "emp-ivana"].includes(activeEmployee.id) || !employedOnDate || !reportDay || date > currentDateKey() || hasFinalDailyReport(date);
     title.textContent = date === currentDateKey()
       ? `Danas · ${formatDate(date)}`
       : `Izabrani dan · ${formatDate(date)}`;
@@ -1048,8 +1040,7 @@ function setupDailyMinuteProgress() {
       status.textContent = `${logged} min upisano`;
       bar.style.width = logged ? "100%" : "0%";
       progress.classList.toggle("complete", logged > 0);
-      reportButton.hidden = !employedOnDate || logged <= 0 || date > currentDateKey() || hasFinalDailyReport(date);
-      message.textContent = "Posle unosa vremena možeš dobrovoljno poslati dnevni izveštaj lideru. Rad po potrebi: za svako snimanje upiši klijenta, tačan datum i trajanje. Putovanje i upload evidentiraj zasebno. Dnevni i nedeljni izveštaji nisu obavezni i ne blokiraju unos vremena.";
+      message.textContent = "Rad po potrebi: za svako snimanje upiši klijenta, tačan datum i trajanje. Putovanje i upload evidentiraj zasebno. Nedeljni izveštaji nisu obavezni.";
       return;
     }
     if (!expected) {
@@ -1267,7 +1258,7 @@ function renderEmployeePortal() {
   renderLeaderMeetingsPage();
   renderLeaderReportsPage();
   if (!activeEmployee?.isLeader) renderWeeklyQuestionnaires();
-  renderOverdueDailyReport();
+  
   showEmployeeNotificationPopups();
   window.refreshDailyMinuteProgress?.();
 }
@@ -2080,8 +2071,7 @@ function syncLeaderReportDate(dateInput, peopleIds, selectedEmployee = "") {
   const belongs = item => peopleIds.has(item.employeeId) && (!selectedEmployee || item.employeeId === selectedEmployee);
   const latest = items => items.reduce((date, item) =>
     belongs(item) && /^\d{4}-\d{2}-\d{2}$/.test(item.date || "") && item.date <= today && item.date > date ? item.date : date, "");
-  const reports = (state.employeeReports || []).filter(report => report.isFinalDailyReport === true && !report.isAutomaticRollup);
-  dateInput.value = latest(reports) || latest(state.employeeWorkLogs || []) || today;
+  dateInput.value = latest(state.employeeWorkLogs || []) || today;
 }
 
 function renderLeaderReportsPage() {
@@ -2163,42 +2153,20 @@ function renderLeaderReportsPage() {
 
 let clientReviewNotice = { actorId: "", count: 0 };
 
-function reportReadByViewer(report, actorId) {
-  return Boolean(report.acknowledgedByViewer?.[actorId] || (report.acknowledgedBy === actorId && report.acknowledgedAt));
-}
-
-function unreadDailyReports() {
-  const actorId = activeEmployee?.id;
-  const peopleIds = new Set(leaderReportPeople().map(employee => employee.id));
-  return (state.employeeReports || []).filter(report => peopleIds.has(report.employeeId) &&
-    report.isFinalDailyReport === true && !report.isAutomaticRollup && !reportReadByViewer(report, actorId)
-  ).sort((a, b) => String(b.date).localeCompare(String(a.date)));
-}
-
 function updateReportArrival(notice = clientReviewNotice) {
   clientReviewNotice = notice;
   const panel = document.getElementById("reportArrival");
   if (!panel) return;
-  const daily = activeEmployee?.isLeader ? unreadDailyReports().length : 0;
   const clients = activeEmployee?.isLeader && notice.actorId === activeEmployee.id ? notice.count : 0;
   const label = document.getElementById("reportArrivalText");
-  const message = [daily ? `Dnevni izveštaji: ${daily}` : "", clients ? `Izveštaji o klijentima: ${clients}` : ""].filter(Boolean).join(" · ");
+  const message = clients ? `Izveštaji o klijentima: ${clients}` : "";
   if (label.textContent !== message) label.textContent = message;
   panel.hidden = !message;
-  document.getElementById("openUnreadDailyReports").hidden = !daily;
   document.getElementById("openUnreadClientReports").hidden = !clients;
 }
 
 function renderLeaderReportStatus() {
   const nav = document.getElementById("leaderReportsNav");
-  const dailyButton = document.getElementById("openLeaderDailyReports");
-  const dailyReports = filteredDailyReports();
-  const dailyList = document.getElementById("leaderDailyReportList");
-  if (dailyList) renderLeaderReportInbox(dailyReports, dailyList);
-  if (dailyButton) {
-    dailyButton.hidden = !dailyReports.length;
-    dailyButton.textContent = `Otvori dnevne izveštaje (${dailyReports.length})`;
-  }
   const unreadWeeklyCount = weeklyReportsForLeader().filter((report) => report.submittedAt && !report.acknowledgedAt).length;
   if (nav) nav.textContent = `Izveštaji${unreadWeeklyCount ? ` (${unreadWeeklyCount})` : ""}`;
   renderWeeklyQuestionnaires();
@@ -2211,7 +2179,7 @@ async function refreshReportInbox(force = false) {
   if (document.activeElement?.matches?.("input, textarea, select, [contenteditable='true']")) return;
   if (document.querySelector("form[data-saving='true']")) return;
   const openDialog = document.querySelector("dialog[open]");
-  if (openDialog && openDialog.id !== "leaderReportsDialog") return;
+  if (openDialog) return;
   const actorId = activeEmployee.id;
   const revision = reportInboxRevision;
   reportRefreshInFlight = true;
@@ -2226,7 +2194,7 @@ async function refreshReportInbox(force = false) {
     const changed = JSON.stringify(state.employeeReports) !== JSON.stringify(result.reports);
     if (document.activeElement?.matches?.("input, textarea, select, [contenteditable='true']") || document.querySelector("form[data-saving='true']")) return;
     const currentDialog = document.querySelector("dialog[open]");
-    if (currentDialog && currentDialog.id !== "leaderReportsDialog") return;
+    if (currentDialog) return;
     if (changed) state.employeeReports = result.reports;
     renderLeaderReportsPage();
   } catch (error) {
@@ -2253,8 +2221,8 @@ async function refreshLeaderReportsFromRemote() {
   }
 }
 
-window.setInterval(() => { renderMissingTimeAlert(); renderOverdueDailyReport(); renderRequiredWeeklyTask(); refreshReportInbox(); }, 10000);
-window.addEventListener("focus", () => { renderMissingTimeAlert(); renderOverdueDailyReport(); renderRequiredWeeklyTask(); refreshReportInbox(); });
+window.setInterval(() => { renderMissingTimeAlert(); renderRequiredWeeklyTask(); refreshReportInbox(); }, 10000);
+window.addEventListener("focus", () => { renderMissingTimeAlert(); renderRequiredWeeklyTask(); refreshReportInbox(); });
 
 async function postEmployeeReport(body) {
   const controller = new AbortController();
@@ -2270,62 +2238,6 @@ async function postEmployeeReport(body) {
     reportInboxRevision += 1;
     window.clearTimeout(timer);
   }
-}
-
-function filteredDailyReports() {
-  if (!activeEmployee?.isLeader) return [];
-  const peopleIds = new Set(leaderReportPeople().map(employee => employee.id));
-  const date = document.getElementById("leaderLiveReportDate")?.value;
-  const employeeId = document.getElementById("leaderLiveReportEmployee")?.value;
-  const search = (document.getElementById("reportSearch")?.value || "").trim().toLocaleLowerCase("sr-Latn");
-  return (state.employeeReports || []).filter(report => {
-    if (report.isFinalDailyReport !== true || report.isAutomaticRollup || !peopleIds.has(report.employeeId)) return false;
-    if ((date && report.date !== date) || (employeeId && report.employeeId !== employeeId)) return false;
-    if (!search) return true;
-    const employee = (state.employees || []).find(item => item.id === report.employeeId);
-    const workLogs = (state.employeeWorkLogs || []).filter(log => log.employeeId === report.employeeId && log.date === report.date);
-    return [employee?.name, report.note, report.positive, report.negative, report.help, ...workLogs.map(portalWorkClientLabel)]
-      .some(value => String(value || "").toLocaleLowerCase("sr-Latn").includes(search));
-  }).sort((a, b) => String(b.date).localeCompare(String(a.date)));
-}
-
-function renderLeaderReportInbox(reports, list = document.getElementById("leaderUnreadReportList")) {
-  if (!list) return;
-  const markup = reports.length ? reports.map((report) => {
-    const employee = (state.employees || []).find((item) => item.id === report.employeeId);
-    const minutes = Number(report.minutes || Number(report.hours || 0) * 60);
-    return `<details class="leader-report-card"${reports.length === 1 ? " open" : ""}><summary><strong>${formatDate(report.date)} · ${escapePortalText(employee?.name || "Zaposleni")}</strong> · ${formatNumber(minutes)} min</summary><div>${escapePortalText(report.note || report.autoSummary || "Bez rezimea")}${report.positive ? `<br /><b>Dobro:</b> ${escapePortalText(report.positive)}` : ""}${report.negative ? `<br /><b>Problemi:</b> ${escapePortalText(report.negative)}` : ""}${report.help ? `<br /><b>Pomoć:</b> ${escapePortalText(report.help)}` : ""}<br />${reportReadByViewer(report, activeEmployee?.id) ? "Pročitano" : `<button class="primary-button leader-report-ack" data-report-id="${escapePortalText(report.id)}" type="button">Pročitao/la sam izveštaj</button>`}</div></details>`;
-  }).join("") : '<div class="empty-state">Nema dnevnih izveštaja za izabrane filtere.</div>';
-  if (list.dataset?.markup === markup) return;
-  list.innerHTML = markup;
-  if (list.dataset) list.dataset.markup = markup;
-}
-
-async function acknowledgeLeaderReport(reportId, button) {
-  if (!reportId || !activeEmployee?.id) return;
-  button.disabled = true;
-  button.textContent = "Čuvanje...";
-  let result = { ok: false, error: "Potvrda nije sačuvana." };
-  try {
-    result = await postEmployeeReport({ action: "acknowledge", reportId, leaderId: activeEmployee.id });
-  } catch (error) {
-    result = { ok: false, error: error?.message || "Potvrda nije sačuvana." };
-  }
-  if (!result.ok) {
-    button.disabled = false;
-    button.textContent = "Pročitao/la sam izveštaj";
-    showToast("Nije potvrđeno", result.error || "Pokušaj ponovo.", "danger");
-    return;
-  }
-  const report = (state.employeeReports || []).find((item) => item.id === reportId);
-  if (report) Object.assign(report, result.report || {});
-  saveState({ remote: false });
-  renderLeaderReportsPage();
-  const dialog = document.getElementById("leaderReportsDialog");
-  const remaining = dialog?.dataset.unread === "true" ? unreadDailyReports().slice(0, 25) : filteredDailyReports();
-  if (dialog?.open && remaining.length) renderLeaderReportInbox(remaining);
-  else dialog?.close();
-  showToast("Potvrđeno", "Sačuvano je da si pročitao/la izveštaj.", "ok");
 }
 
 document.getElementById("employeeLoginForm").addEventListener("submit", async (event) => {
@@ -2575,55 +2487,7 @@ function clearPortalHoursForm(form) {
   setPortalActivityOptionsOpen(false);
 }
 
-function hasFinalDailyReport(date) {
-  return (state.employeeReports || []).some((report) => report.employeeId === activeEmployee.id && report.date === date && report.isFinalDailyReport === true && !report.isAutomaticRollup);
-}
-
 let dailyRequirementOnline = false;
-let dailyRequirementRetryDate = "";
-
-function overdueDailyReportDate() {
-  if (["emp-miljan", "emp-ivana"].includes(activeEmployee?.id)) return "";
-  if (onDemandReporting()) return "";
-  if (typeof window !== "undefined" && window.MarketizoReportGate) return "";
-  if (!dailyRequirementOnline || !activeEmployee || document.getElementById("employeeApp")?.hidden) return "";
-  const date = previousWorkingDay();
-  if (date < "2026-11-11" || (activeEmployee.startDate && date < activeEmployee.startDate) ||
-    (activeEmployee.endDate && date > activeEmployee.endDate) || hasFinalDailyReport(date)) return "";
-  const absent = employeeAbsences().some(item => item.status === "Odobreno" && item.startDate <= date && date <= item.endDate);
-  return absent && !loggedMinutesForDate(date) ? "" : date;
-}
-
-function renderOverdueDailyReport() {
-  const info = document.getElementById("dailyReportInfoCard");
-  if (info) info.hidden = ["emp-miljan", "emp-ivana"].includes(activeEmployee?.id);
-  const date = overdueDailyReportDate();
-  const button = document.getElementById("overdueDailyReportButton");
-  if (button) {
-    button.hidden = !date;
-    if (date) button.textContent = `Obavezno: dnevni izveštaj za ${formatDate(date)}`;
-  }
-  if (!date || missingWorkDate() || dailyRequirementRetryDate === date || document.activeElement?.matches?.("input, textarea, select, [contenteditable='true']")) return;
-  openDailyReportDialog(date);
-}
-
-function openDailyReportDialog(date) {
-  if (["emp-miljan", "emp-ivana"].includes(activeEmployee?.id)) return;
-  const dialog = document.getElementById("dailyReportDialog");
-  const form = document.getElementById("dailyReportForm");
-  if (!dialog || !form || !date || hasFinalDailyReport(date) || document.querySelector("dialog[open], form[data-work-saving='true'], form[data-saving='true']")) return;
-  if (form.dataset.reportDate !== date || form.dataset.actorId !== activeEmployee.id) form.reset();
-  form.dataset.reportDate = date;
-  form.dataset.actorId = activeEmployee.id;
-  try { const draft = JSON.parse(localStorage.getItem("marketizoDailyDraft:"+activeEmployee.id+":"+date)||"null"); if(draft) for(const key of ["summary","positive","negative","help"]) if(!form.elements[key].value) form.elements[key].value=draft[key]||""; } catch {}
-  const required = !missingWorkDate() && date === overdueDailyReportDate() && dailyRequirementRetryDate !== date;
-  dialog.dataset.required = String(required);
-  document.getElementById("closeDailyReportDialog").hidden = required;
-  document.getElementById("dailyReportLater").hidden = required;
-  setText("dailyReportDateLabel", `${required ? "Obavezno za prethodni radni dan: " : "Izveštaj za "}${formatDate(date)} · ${formatNumber(loggedMinutesForDate(date))} min evidentiranog rada.`);
-  if (!dialog.open) dialog.showModal();
-}
-
 function restorePortalHoursForm(form, values) {
   ["date", "minutes", "note", "positive", "negative", "clientId"].forEach((fieldName) => {
     const field = form.elements[fieldName];
@@ -2789,78 +2653,6 @@ document.getElementById("portalHoursForm")?.addEventListener("submit", async (ev
   // The obligation coordinator opens only overdue tasks, after confirmed saving.
 });
 
-document.getElementById("overdueDailyReportButton")?.addEventListener("click", () => openDailyReportDialog(overdueDailyReportDate()));
-document.getElementById("dailyReportDialog")?.addEventListener("cancel", event => {
-  if (event.currentTarget.dataset.required === "true" || document.getElementById("dailyReportForm")?.dataset.saving === "true") event.preventDefault();
-});
-
-document.getElementById("closeDailyReportDialog")?.addEventListener("click", () => {
-  document.getElementById("dailyReportDialog")?.close();
-});
-
-document.getElementById("dailyReportLater")?.addEventListener("click", () => {
-  document.getElementById("dailyReportDialog")?.close();
-  showToast("Izveštaj nije poslat", "Dugme za izveštaj ostaje u delu Vreme za taj datum.", "warn");
-});
-
-document.getElementById("dailyReportForm")?.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  if (form.dataset.saving === "true") return;
-  const actorId = activeEmployee?.id;
-  const date = form.dataset.reportDate || "";
-  const formData = new FormData(form);
-  form.dataset.saving = "true";
-  form.inert = true;
-  const submitButton = form.querySelector('button[type="submit"]');
-  if (submitButton) {
-    submitButton.disabled = true;
-    submitButton.textContent = "Slanje...";
-  }
-  let result = { ok: false, error: "Online čuvanje nije uspelo." };
-  try {
-    result = await postEmployeeReport({
-      employeeId: activeEmployee.id,
-      date,
-      action: "submitDaily",
-      help: String(formData.get("help") || "").trim(),
-      note: String(formData.get("summary") || "").trim(),
-      positive: String(formData.get("positive") || "").trim(),
-      negative: String(formData.get("negative") || "").trim(),
-    });
-  } catch (error) {
-    result = { ok: false, error: error?.message || "Online čuvanje nije uspelo." };
-  }
-  delete form.dataset.saving;
-  form.inert = false;
-  if (submitButton) {
-    submitButton.disabled = false;
-    submitButton.textContent = "Pošalji lideru";
-    renderRequiredWeeklyTask();
-  }
-  if (activeEmployee?.id !== actorId) return;
-  if (!result.ok) {
-    const dialog = document.getElementById("dailyReportDialog");
-    if (dialog?.dataset.required === "true" && (typeof window === "undefined" || !window.MarketizoReportGate)) {
-      dailyRequirementRetryDate = date;
-      dialog.dataset.required = "false";
-      document.getElementById("closeDailyReportDialog").hidden = false;
-      document.getElementById("dailyReportLater").hidden = false;
-    }
-    showToast("Izveštaj nije poslat", result.error || "Pokušaj ponovo.", "danger");
-    return;
-  }
-  state.employeeReports = (state.employeeReports || []).filter((report) => !(report.employeeId === activeEmployee.id && report.date === date && report.isFinalDailyReport === true));
-  state.employeeReports.unshift(result.report);
-  try { localStorage.removeItem("marketizoDailyDraft:"+activeEmployee.id+":"+date); } catch {}
-  form.reset();
-  saveState({ remote: false });
-  document.getElementById("dailyReportDialog")?.close();
-  renderEmployeePortal();
-  if (typeof window !== "undefined") window.MarketizoReportGate?.refresh(true);
-  showToast("Izveštaj poslat", "Dnevni izveštaj je sada vidljiv lideru.", "ok");
-});
-
 document.getElementById("portalAbsenceForm")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -2930,25 +2722,6 @@ document.getElementById("logoutEmployee")?.addEventListener("click", () => {
   document.getElementById("employeeApp").hidden = true;
   document.getElementById("employeeLoginScreen").hidden = false;
   document.getElementById("employeeLoginForm").reset();
-});
-
-function openLeaderDailyReports(unread = false) {
-  const reports = unread ? unreadDailyReports().slice(0, 25) : filteredDailyReports();
-  if (!reports.length || document.querySelector("dialog[open], form[data-work-saving='true']")) return;
-  const dialog = document.getElementById("leaderReportsDialog");
-  if (!dialog) return;
-  dialog.dataset.unread = String(unread);
-  renderLeaderReportInbox(reports);
-  dialog.showModal();
-}
-document.getElementById("openLeaderDailyReports")?.addEventListener("click", () => openLeaderDailyReports());
-document.getElementById("openUnreadDailyReports")?.addEventListener("click", () => openLeaderDailyReports(true));
-for (const id of ["leaderUnreadReportList", "leaderDailyReportList"]) document.getElementById(id)?.addEventListener("click", (event) => {
-  const button = event.target.closest?.(".leader-report-ack");
-  if (button) acknowledgeLeaderReport(button.dataset.reportId, button);
-});
-document.getElementById("closeLeaderReportsDialog")?.addEventListener("click", () => {
-  document.getElementById("leaderReportsDialog")?.close();
 });
 
 document.getElementById("weeklyTaskButton")?.addEventListener("click", openRequiredWeeklyTask);
@@ -3204,6 +2977,3 @@ document.addEventListener("click", (event) => {
 
 window.MarketizoProduction?.attach(document.getElementById("portalHoursForm"), () => ({ employeeId: activeEmployee?.id || "", activityId: document.getElementById("portalActivityId")?.value || "", clientId: document.getElementById("portalClientSelect")?.value || "" }));
 
-document.getElementById('dailyReportForm')?.addEventListener('input', event => {
-  const form=event.currentTarget;try{localStorage.setItem('marketizoDailyDraft:'+activeEmployee?.id+':'+form.dataset.reportDate,JSON.stringify(Object.fromEntries(new FormData(form))));}catch{}
-});

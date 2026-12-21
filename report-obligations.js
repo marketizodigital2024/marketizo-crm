@@ -6,7 +6,7 @@
   const done=r=>kind(r)==='daily'?r.isAutomaticRollup!==true&&Boolean(r.note&&r.positive&&r.negative&&r.help):Boolean(r.submittedAt);
   const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase();
   let data=null,busy=false,actor='',last=0,lockedId='',allowTime='',currentCategory='daily';
-  function own(){return data && activeEmployee && data.actorId===activeEmployee.id?(data.pending||[]).filter(x=>x.employeeId===activeEmployee.id):[];}
+  function own(){return data && activeEmployee && data.actorId===activeEmployee.id?(data.pending||[]).filter(x=>x.kind!=="daily" && x.employeeId===activeEmployee.id):[];}
   function title(task){return `${names[task.kind]} · ${formatDate(task.periodStart)}${task.periodEnd!==task.periodStart?' – '+formatDate(task.periodEnd):''}`;}
   function overdue(){return own().filter(x=>x.overdue && (x.kind!=='daily' || x.dueDate < data.serverDate));}
   function required(id){return overdue().some(x=>x.id===id);}
@@ -18,7 +18,7 @@
   }
   function renderLeader(){
     const panel=el('leaderObligationsPanel');if(!panel)return;
-    panel.hidden=!activeEmployee?.isLeader||data?.actorId!==activeEmployee?.id;
+    panel.hidden=currentCategory==="daily"||!activeEmployee?.isLeader||data?.actorId!==activeEmployee?.id;
     if(panel.hidden)return;
     const person=el('leaderLiveReportEmployee')?.value||'',status=el('reportStatusFilter').value;
     const from=el('reportFromDate').value,to=el('reportToDate').value,search=norm(el('reportSearch')?.value);
@@ -42,9 +42,6 @@
     if(document.querySelector('form[data-saving="true"], form[data-work-saving="true"]'))return;
     const open=document.querySelector('dialog[open]');
     if(open){
-      if(open.id==='dailyReportDialog'&&el('dailyReportForm').dataset.reportDate===task.periodStart&&task.kind==='daily'){
-        open.dataset.required='true';el('closeDailyReportDialog').hidden=true;el('dailyReportLater').hidden=true;return;
-      }
       if(open.id==='weeklyQuestionnaireDialog'&&el('weeklyQuestionnaireForm').dataset.reportId===task.id){el('weeklyQuestionnaireLater').hidden=true;return;}
       if(open.id==='clientWeeklyDialog'&&el('clientWeeklyForm').dataset.reportId===task.id){el('clientWeeklyLater').hidden=true;return;}
       // Do not discard drafts or interrupt a form already being edited. Navigation is still gated.
@@ -58,13 +55,6 @@
   function openTask(id){
     const task=own().find(t=>t.id===id);if(!task)return;
     if(el('reportGateDialog').open)el('reportGateDialog').close();
-    if(task.kind==='daily'&&task.needsTime&&loggedMinutesForDate(task.periodStart)<=0){
-      allowTime=id;document.querySelector('[data-employee-tab="employeeHours"]')?.click();
-      const field=el('portalHoursForm').elements.date;field.value=task.periodStart;field.dispatchEvent(new Event('change',{bubbles:true}));
-      el('reportTimeRequirement').hidden=false;el('reportTimeRequirement').textContent=`Upiši vreme za ${formatDate(task.periodStart)}, zatim popuni dnevni izveštaj. Ostali delovi portala dostupni su nakon slanja dospelih izveštaja.`;
-      return;
-    }
-    if(task.kind==='daily'){openDailyReportDialog(task.periodStart);enforce();return;}
     if(task.kind==='weekly'){
       const form=el('weeklyQuestionnaireForm');saveWeeklyDraft(form);
       if(form.dataset.reportId!==id){form.reset();form.dataset.reportId=id;try{const draft=JSON.parse(localStorage.getItem(weeklyDraftKey(id))||'[]');[1,2,3,4,5].forEach(i=>form.elements['answer'+i].value=draft[i-1]||'');}catch{}}

@@ -35,7 +35,7 @@ async function handler(req,res){
       const owner=['emp-miljan','emp-ivana'].includes(actor.id);
       const visible=(p.employees||[]).filter(e=>e.id===actor.id||(actor.isLeader&&(owner||e.leaderId===actor.id)&&core.employed(e,core.local(now).date)));
       const ids=new Set(visible.map(e=>e.id));
-      const reports=(p.employeeReports||[]).filter(r=>ids.has(r.employeeId)&&(r.isFinalDailyReport||r.isWeeklyQuestionnaire||r.isClientWeeklyReport));
+      const reports=(p.employeeReports||[]).filter(r=>ids.has(r.employeeId)&&(r.isWeeklyQuestionnaire||r.isClientWeeklyReport));
       return send(res,200,{ok:true,actorId:actor.id,startDate:core.START,serverDate:core.local(now).date,pending:visible.flatMap(e=>core.pending(p,e,now)),reports,people:visible.map(e=>({id:e.id,name:e.name,isLeader:e.isLeader===true})),checkedAt:now.toISOString()});
     }
     return send(res,409,{ok:false,error:'Podaci su promenjeni tokom provere. Pokušaj ponovo.'});

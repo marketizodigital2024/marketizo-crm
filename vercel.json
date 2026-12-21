@@ -29,14 +29,6 @@
       "schedule": "40 16 * * *"
     },
     {
-      "path": "/api/daily-report-rollup",
-      "schedule": "30 15 * * *"
-    },
-    {
-      "path": "/api/daily-report-rollup",
-      "schedule": "30 16 * * *"
-    },
-    {
       "path": "/api/bank-reconcile",
       "schedule": "*/15 * * * *"
     },
