@@ -51,25 +51,28 @@ function named(name) { const start = source.indexOf(`function ${name}(`); assert
   r = await call('POST', 'worker', { action: 'submitWeeklyQuestionnaire', employeeId: 'worker', reportId: 'weekly', answers: [...answers.slice(0, 4), 'edited'] }); assert.equal(r.body.report.acknowledgedAt, null);
   row.payload.employeeReports.push({ id: 'auto', employeeId: 'worker', recipientId: 'leader', date: '2026-10-23', isFinalDailyReport: true, isAutomaticRollup: true, acknowledgedAt: 'old', acknowledgedBy: 'leader', minutes: 0, note: 'automatic' });
   r = await call('POST', 'worker', { employeeId: 'worker', recipientId: 'other', date: '2026-10-23', note: 'manual summary', positive: 'good', negative: 'blocked' });
-  assert.equal(r.body.report.recipientId, 'leader'); assert.equal(r.body.report.minutes, 60); assert.equal(r.body.report.isAutomaticRollup, false); assert.equal(r.body.report.acknowledgedAt, null);
-  r = await call('POST', 'leader', { action: 'acknowledge', leaderId: 'leader', reportId: 'auto' }); const dailyAck = r.body.report.acknowledgedAt;
-  const newDaily = { action:'submitDaily', employeeId:'worker', date:'2026-10-24', note:'wrap-up', positive:'good', negative:'none' };
-  assert.equal((await call('POST', 'worker', newDaily)).status,400);
-  const dailyWithHelp = await call('POST','worker',{ ...newDaily, help:'review ad copy' });
-  assert.equal(dailyWithHelp.body.report.help,'review ad copy');
-  assert.equal((await call('POST','worker',{ ...newDaily, help:'review ad copy' })).body.duplicate,true);
-  r = await call('POST', 'worker', { employeeId: 'worker', date: '2026-10-23', note: 'manual summary', positive: 'good', negative: 'blocked' }); assert.equal(r.body.duplicate, true); assert.equal(r.body.report.acknowledgedAt, dailyAck);
+  assert.equal(r.status,410);
+  const history=JSON.stringify(row.payload.employeeReports);
+  assert.equal((await call('POST','worker',{action:'submitDaily',employeeId:'worker',date:'2026-10-24',note:'wrap',positive:'ok',negative:'ok',help:'ok'})).status,410);
+  assert.equal(JSON.stringify(row.payload.employeeReports),history);
+
+
+
+
+
+
+
   // Run the real report renderer with today/old/other/already-read records.
   let inbox;
   const elements = { openLeaderDailyReports: {}, leaderReportsNav: {}, employeeReportsTab: {}, leaderLiveReportDate: { value: '2026-10-23', dataset: {} }, leaderLiveReportEmployee: { value: '' } };
   const ui = { state: { employees: row.payload.employees, employeeWorkLogs: [], employeeReports: [ { id: 'today', employeeId: 'worker', date: '2026-10-23', isFinalDailyReport: true }, { id: 'old', employeeId: 'worker', date: '2026-10-22', isFinalDailyReport: true }, { id: 'read', employeeId: 'worker', isFinalDailyReport: true, acknowledgedAt: 'yes' }, { id: 'foreign', employeeId: 'other', isFinalDailyReport: true } ] }, activeEmployee: row.payload.employees[0], document: { getElementById: id => elements[id], querySelectorAll: () => [] }, window: { MarketizoCosts: { minutes: l => l.minutes } }, Date, Intl, setText() {}, formatNumber: String, formatDate: String, escapePortalText: String, currentDateKey: () => '2026-10-23', renderLeaderReportInbox: reports => inbox = reports, renderWeeklyQuestionnaires() {}, updateReportArrival() {} };
-  vm.createContext(ui); vm.runInContext(named('leaderReportPeople') + '\n' + named('weeklyReportsForLeader') + '\n' + named('filteredDailyReports') + '\n' + named('renderLeaderReportStatus') + '\n' + named('syncLeaderReportDate') + '\n' + named('renderLeaderReportsPage'), ui); ui.renderLeaderReportsPage(); assert.equal(inbox, undefined, 'Daily reports never automatically open the leader inbox'); assert.equal(elements.leaderReportsNav.textContent, 'Izveštaji'); assert.equal(elements.openLeaderDailyReports.textContent, 'Otvori dnevne izveštaje (1)');
+  vm.createContext(ui); vm.runInContext(named('leaderReportPeople') + '\n' + named('weeklyReportsForLeader') + '\n' + named('renderLeaderReportStatus') + '\n' + named('syncLeaderReportDate') + '\n' + named('renderLeaderReportsPage'), ui); ui.renderLeaderReportsPage(); assert.equal(inbox, undefined, 'Daily reports never automatically open the leader inbox'); assert.equal(elements.leaderReportsNav.textContent, 'Izveštaji'); assert.equal(elements.openLeaderDailyReports.textContent, undefined);
   ui.state.employeeReports.push({id:'weekly-new',employeeId:'worker',isWeeklyQuestionnaire:true,submittedAt:'now'});
   ui.renderLeaderReportsPage(); assert.equal(elements.leaderReportsNav.textContent,'Izveštaji (1)','Weekly answers retain their unread badge');
-  let dailyOpens=0,scheduled=0;
-  const dailyUi={activeEmployee:{id:'leader'},document:{getElementById:id=>id==='leaderReportsDialog'?{showModal(){dailyOpens++}}:{innerHTML:''}},window:{setTimeout(){scheduled++}},state:{employees:row.payload.employees},formatDate:String,escapePortalText:String,formatNumber:String};
-  vm.createContext(dailyUi);vm.runInContext(named('reportReadByViewer') + '\n' + named('renderLeaderReportInbox'),dailyUi);dailyUi.renderLeaderReportInbox([{id:'daily',employeeId:'worker',minutes:60,date:'2026-10-23'}]);
-  assert.equal(dailyOpens,0);assert.equal(scheduled,0,'Daily inbox never schedules a popup');
+  assert.doesNotMatch(source,/submitDaily|openDailyReportDialog/);
+
+
+
   // Friday reports are available to both roles without a manual invitation.
   let day='2026-11-12', workSaving=false;
   const dialog=()=>({open:false,listeners:{},showModal(){this.open=true;},close(){this.open=false;},addEventListener(type,fn){this.listeners[type]=fn;}});

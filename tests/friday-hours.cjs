@@ -16,10 +16,10 @@ for (const file of ['app.js', 'employee-portal.js']) {
   vm.runInContext(extract(file, 'scheduledMinutesForDate'), ctx);
   quotas.push((hours, date) => ctx.scheduledMinutesForDate(hours, date));
 }
-const rollup = { Date, Math, require: id => require(path.join(root, 'api', id)) };
-vm.createContext(rollup);
-vm.runInContext(extract('api/daily-report-rollup.js', 'expectedMinutes'), rollup);
-quotas.push((hours, date) => rollup.expectedMinutes({ weeklyHours: hours }, date));
+require('../api/daily-report-rollup.js')({}, {setHeader(){},end(data){assert.deepEqual(JSON.parse(data),{ok:true,disabled:true,created:0,updated:0});}});
+
+
+
 const state = { require: id => require(path.join(root, 'api', id)) };
 vm.createContext(state);
 vm.runInContext(extract('api/state.js', 'refreshWorkSummaries'), state);
