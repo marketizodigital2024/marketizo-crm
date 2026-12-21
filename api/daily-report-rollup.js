@@ -5,4 +5,7 @@ function send(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
-module.exports = (req, res) => send(res, 200, { ok: true, disabled: true, created: 0, updated: 0 });
+module.exports = (req, res) => {
+  if (require('../lib/environment.js').blockProductionFeatureInPreview(res, typeof process === 'undefined' ? {} : process.env)) return;
+  return send(res, 200, { ok: true, disabled: true, created: 0, updated: 0 });
+};
