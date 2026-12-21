@@ -1,7 +1,7 @@
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 const source = fs.readFileSync(__dirname + '/../employee-portal.js', 'utf8');
 function named(name) { const start = source.indexOf('function ' + name + '('); return source.slice(start, source.indexOf('\n}', start) + 2); }
-const start = source.indexOf('document.getElementById("portalHoursForm")?.addEventListener'), end = source.indexOf('\ndocument.getElementById("closeDailyReportDialog")', start);
+const start = source.indexOf('document.getElementById("portalHoursForm")?.addEventListener'), end = source.indexOf('\ndocument.getElementById("portalAbsenceForm")', start);
 let handler, release, calls = 0, sequence = 0, clears = 0, renders = 0, caches = 0;
 const fields = { date: '2026-10-14', activityId: 'act', clientId: 'client', minutes: '7', note: 'QA fixture' };
 const button = { disabled: false }, form = { dataset: {}, inert: false, querySelector: () => button };

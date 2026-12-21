@@ -8,7 +8,7 @@ const named = name => {
 const loginStart = source.indexOf('document.getElementById("employeeLoginForm").addEventListener');
 const login = source.slice(loginStart, source.indexOf('\ndocument.querySelectorAll("[data-employee-tab]")', loginStart));
 const logoutStart = source.indexOf('document.getElementById("logoutEmployee")?.addEventListener');
-const logout = source.slice(logoutStart, source.indexOf('\nfunction openLeaderDailyReports', logoutStart));
+const logout = source.slice(logoutStart, source.indexOf('\ndocument.getElementById("weeklyTaskButton")', logoutStart));
 const startupStart = source.indexOf('const initialEmployeeSession = getEmployeeSession();');
 const startup = source.slice(startupStart, source.indexOf('// Keep employee navigation functional', startupStart));
 const employee = {id:'fixture-employee',email:'fixture@example.invalid',name:'Fixture',isOperationalAdmin:false};
