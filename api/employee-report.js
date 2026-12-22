@@ -32,7 +32,7 @@ function automaticWeeklyReport(employee, reportId, now = new Date()) {
   const cadence = require("../reporting-policy.js");
   const modernWindow = cadence.weeklyWindow(now);
   if (modernWindow.modern) {
-    const current = cadence.localDate(now) >= modernWindow.releaseDate ? modernWindow : cadence.weeklySchedule(cadence.add(modernWindow.weekKey, -7));
+    const current = cadence.localDate(now) >= modernWindow.releaseDate ? modernWindow : cadence.personalWeeklySchedule(cadence.add(modernWindow.weekKey, -7));
     if (reportId !== `weekly-report-${employee.id}-${current.weekKey}` || (employee.startDate && current.dueDate < employee.startDate) || (employee.endDate && current.dueDate > employee.endDate)) return null;
     return { id: reportId, employeeId: employee.id, recipientId: employee.leaderId || "admin", weekKey: current.weekKey, date: current.dueDate, dueDate: current.dueDate, title: "Nedeljni izveštaj zaposlenih", isWeeklyQuestionnaire: true, createdAt: now.toISOString() };
   }
@@ -124,7 +124,7 @@ module.exports = async function handler(req, res) {
       const leaderId = String(body.leaderId || "");
       const weekKey = String(body.weekKey || "");
       const requestedDueDate = String(body.dueDate || "");
-      const schedule = /^\d{4}-\d{2}-\d{2}$/.test(weekKey) ? require("../reporting-policy.js").weeklySchedule(weekKey) : null;
+      const schedule = /^\d{4}-\d{2}-\d{2}$/.test(weekKey) ? require("../reporting-policy.js").personalWeeklySchedule(weekKey) : null;
       const dueDate = schedule?.modern ? schedule.dueDate : requestedDueDate;
       if (!leaderId || !/^\d{4}-\d{2}-\d{2}$/.test(weekKey) || !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
         return json(res, 400, { ok: false, error: "Nedostaje lider ili nedelja upitnika." });
