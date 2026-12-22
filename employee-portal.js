@@ -1996,7 +1996,9 @@ function openRequiredWeeklyTask() {
       if (Array.isArray(draft)) [1, 2, 3, 4, 5].forEach((index) => { form.elements[`answer${index}`].value = String(draft[index - 1] || ""); });
     } catch { /* An unavailable draft must not prevent answering. */ }
   }
-  setText("weeklyQuestionnaireDeadline", `Obavezno popuni svih pet odgovora ${typeof window !== "undefined" && window.MarketizoReportingPolicy?.weeklySchedule(task.report.weekKey)?.modern ? "do četvrtka u 12:00" : "do kraja svog radnog vremena"} ${formatDate(task.report.dueDate || task.report.date)}. Ako je rok prošao, popuni sada.`);
+  const schedule = typeof window !== "undefined" && task.report.weekKey ? window.MarketizoReportingPolicy?.personalWeeklySchedule(task.report.weekKey) : null;
+  const deadlineDate = schedule?.modern ? schedule.dueDate : task.report.dueDate || task.report.date;
+  setText("weeklyQuestionnaireDeadline", `Obavezno popuni svih pet odgovora ${schedule?.dueTime ? `do ${schedule.dueTime}` : "do kraja svog radnog vremena"} ${formatDate(deadlineDate)}. Ako je rok prošao, popuni sada.`);
   document.getElementById("weeklyQuestionnaireDialog")?.showModal();
 }
 
