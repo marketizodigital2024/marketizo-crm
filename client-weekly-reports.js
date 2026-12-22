@@ -197,7 +197,7 @@
     saveDraft(); revision += 1; saving = true; form.dataset.saving = 'true'; form.inert = true;
     const button = el('clientWeeklySubmit'); button.disabled = true; button.textContent = 'Slanje…';
     try {
-      const result = await request({ action: 'submit', reportId: report.id, answers: collect(form, report) });
+      const result = await request({ action: 'submit', reportId: report.id, clients: report.clients, answers: collect(form, report) });
       if (activeEmployee?.id !== actor) return;
       if (!result.report?.submittedAt || result.report.id !== report.id) throw new Error('Slanje nije potvrđeno. Pokušaj ponovo.');
       reports = result.reports;
