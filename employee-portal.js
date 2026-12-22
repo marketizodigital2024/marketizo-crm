@@ -92,6 +92,7 @@ function localDateKey(date) {
 }
 
 function currentWeeklyWindow(date = new Date()) {
+  if (typeof window !== "undefined" && window.MarketizoReportingPolicy) return window.MarketizoReportingPolicy.weeklyWindow(date);
   const value = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   const mondayOffset = (value.getDay() + 6) % 7;
   const monday = new Date(value);
@@ -1949,7 +1950,7 @@ function requiredWeeklyTask() {
   if (pending) return { report: pending };
   const windowInfo = currentWeeklyWindow(new Date(`${today}T12:00:00`));
   const dueDate = today < windowInfo.dueDate ? addDays(windowInfo.dueDate, -7) : windowInfo.dueDate;
-  const weekKey = addDays(dueDate, -4);
+  const weekKey = windowInfo.weekKey ? (today < windowInfo.dueDate ? addDays(windowInfo.weekKey, -7) : windowInfo.weekKey) : addDays(dueDate, -4);
   if (dueDate < "2026-11-13" || (activeEmployee.startDate && dueDate < activeEmployee.startDate) ||
     (activeEmployee.endDate && dueDate > activeEmployee.endDate)) return null;
   if (!(state.employeeReports || []).some(report => report.isWeeklyQuestionnaire === true &&
@@ -1993,7 +1994,7 @@ function openRequiredWeeklyTask() {
       if (Array.isArray(draft)) [1, 2, 3, 4, 5].forEach((index) => { form.elements[`answer${index}`].value = String(draft[index - 1] || ""); });
     } catch { /* An unavailable draft must not prevent answering. */ }
   }
-  setText("weeklyQuestionnaireDeadline", `Obavezno popuni svih pet odgovora do kraja svog radnog vremena ${formatDate(task.report.dueDate || task.report.date)}. Ako je rok prošao, popuni sada.`);
+  setText("weeklyQuestionnaireDeadline", `Obavezno popuni svih pet odgovora ${typeof window !== "undefined" && window.MarketizoReportingPolicy?.weeklySchedule(task.report.weekKey)?.modern ? "do četvrtka u 12:00" : "do kraja svog radnog vremena"} ${formatDate(task.report.dueDate || task.report.date)}. Ako je rok prošao, popuni sada.`);
   document.getElementById("weeklyQuestionnaireDialog")?.showModal();
 }
 
