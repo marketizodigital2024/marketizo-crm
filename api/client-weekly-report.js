@@ -53,15 +53,30 @@ async function handler(req, res) {
         if (action === 'submit') {
           if (actor.isLeader) return send(res,403,{ok:false,error:'Lideri ne popunjavaju nedeljni pregled klijenata; čitaju preglede svog tima.'});
           if (report.employeeId !== actor.id) return send(res, 403, { ok: false, error: 'Možeš popuniti samo svoj izveštaj.' });
-          if (!report.submittedAt) {
-            source ||= await require('./kpi.js').internal.clickupRoster();
-            if (!source.live) return send(res,503,{ok:false,error:'ClickUp raspodela trenutno nije dostupna. Odgovori nisu menjani.'});
-            const currentClients=core.assignments(actor,payload.employees,source.rows);
-            if(!core.sameAssignments(currentClients,report.clients)||actor.leaderId!==report.recipientId)return send(res,409,{ok:false,assignmentChanged:true,error:'ClickUp raspodela se promenila. Odgovori su zadržani; ponovo otvori pregled da učitaš novi spisak.'});
+          // Past weeks remain submittable even during ClickUp outages.
+          // Accept only the stored snapshot or one previously issued for this report.
+          let answerReport = report;
+          if (!report.submittedAt && body.clients && !core.sameAssignments(body.clients, report.clients)) {
+            const previous = (report.assignmentHistory || []).find(item => core.sameAssignments(item.clients, body.clients));
+            if (!previous) return send(res, 409, { ok: false, error: 'Spisak klijenata nije prepoznat. Odgovori su zadržani; obrati se lideru.' });
+            answerReport = { ...report, clients: previous.clients };
           }
-          const answers = core.cleanAnswers(report, body.answers);
+          // Older open tabs send only IDs. Recover an issued snapshot by exact
+          // answer membership, never by client position or a user-supplied name.
+          if (!report.submittedAt && !body.clients) {
+            try { core.cleanAnswers(answerReport, body.answers); }
+            catch (originalError) {
+              const previous = (report.assignmentHistory || []).find(item => {
+                try { core.cleanAnswers({ clients: item.clients }, body.answers); return true; }
+                catch { return false; }
+              });
+              if (!previous) throw originalError;
+              answerReport = { ...report, clients: previous.clients };
+            }
+          }
+          const answers = core.cleanAnswers(answerReport, body.answers);
           if (report.submittedAt && JSON.stringify(answers) !== JSON.stringify(core.cleanAnswers(report, report.clientAnswers))) return send(res, 409, { ok: false, error: 'Izveštaj je već poslat. Sačuvani odgovori nisu promenjeni.' });
-          if (!report.submittedAt) { Object.assign(report, { clientAnswers: answers, submittedAt: new Date().toISOString(), status: 'completed' }); changed = true; }
+          if (!report.submittedAt) { Object.assign(report, { clients: answerReport.clients, clientAnswers: answers, submittedAt: new Date().toISOString(), status: 'completed' }); changed = true; }
         } else {
           if (!actor.isLeader || !report.submittedAt || report.employeeId === actor.id) return send(res, 403, { ok: false, error: 'Samo lider potvrđuje primljeni izveštaj.' });
           if (!report.acknowledgedByViewer?.[actor.id] && !(report.acknowledgedBy === actor.id && report.acknowledgedAt)) {
