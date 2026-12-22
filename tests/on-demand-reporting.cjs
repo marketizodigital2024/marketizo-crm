@@ -24,7 +24,7 @@ assert.equal(core.pending(p,{...flexible,reportingMode:'scheduled'},now).length,
 assert.equal(flexible.weeklyHours,20);
 const source=fs.readFileSync(__dirname+'/../employee-portal.js','utf8');
 function named(name){const start=source.indexOf('function '+name+'(');assert(start>=0);return source.slice(start,source.indexOf('\n}',start)+2);}
-const ctx={activeEmployee:flexible,dailyRequirementOnline:true};vm.createContext(ctx);
+const ctx={activeEmployee:flexible,dailyRequirementOnline:true,currentDateKey:()=> '2026-12-01'};vm.createContext(ctx);
 vm.runInContext(['weeklyReportingExempt','onDemandReporting','missingWorkDate','requiredWeeklyTask'].map(named).join('\n'),ctx);
 assert.equal(ctx.missingWorkDate(),'');assert.equal(ctx.requiredWeeklyTask(),null);assert(!source.includes('overdueDailyReportDate'));
 console.log('PASS explicit on-demand reports: no legacy/new blockers with 0/1/2 shoots, Austrian part-time unchanged, time records and contracted hours preserved, portal fallback unblocked');

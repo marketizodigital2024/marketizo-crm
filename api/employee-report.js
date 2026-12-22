@@ -28,7 +28,7 @@ function canLead(leader, employee) {
 }
 
 function automaticWeeklyReport(employee, reportId, now = new Date()) {
-  if (require("../lib/report-obligations.js").onDemand(employee) || require("../lib/report-obligations.js").weeklyExempt(employee)) return null;
+  if (require("../lib/report-obligations.js").personalWeeklyExempt(employee, String(reportId).slice(-10))) return null;
   const cadence = require("../reporting-policy.js");
   const modernWindow = cadence.weeklyWindow(now);
   if (modernWindow.modern) {
@@ -113,7 +113,7 @@ module.exports = async function handler(req, res) {
       if (!actor) return json(res, 403, { ok: false, error: "Nalog nije aktivan." });
       const visibleIds = new Set((row.employees || []).filter((employee) => employee.id === actor.id || (employee.status !== "Neaktivan" && employee.active !== false && canLead(actor, employee))).map((employee) => employee.id));
       const reports = require("./state.js").helpers.refreshWorkSummaries({ employees: row.employees || [], employeeReports: row.reports || [], employeeWorkLogs: row.workLogs || [] }).employeeReports;
-      return json(res, 200, { ok: true, reports: reports.filter((report) => visibleIds.has(report.employeeId) && (report.submittedAt || !report.isWeeklyQuestionnaire || !require('../lib/report-obligations.js').weeklyExempt((row.employees || []).find(e => e.id === report.employeeId)))), updatedAt: row.updated_at });
+      return json(res, 200, { ok: true, reports: reports.filter((report) => visibleIds.has(report.employeeId) && (report.submittedAt || !report.isWeeklyQuestionnaire || !require('../lib/report-obligations.js').personalWeeklyExempt((row.employees || []).find(e => e.id === report.employeeId), report.weekKey || report.date))), updatedAt: row.updated_at });
     }
     const body = await readBody(req);
     const actorId = String(body.leaderId || body.employeeId || "");
@@ -135,7 +135,7 @@ module.exports = async function handler(req, res) {
         const payload = JSON.parse(JSON.stringify(row.payload || {}));
         const leader = (payload.employees || []).find((item) => item.id === leaderId && item.status !== "Neaktivan" && item.active !== false && item.isLeader);
         if (!leader) return json(res, 403, { ok: false, error: "Samo aktivan lider može poslati upitnik." });
-        const employees = (payload.employees || []).filter((item) => item.id !== leaderId && item.status !== "Neaktivan" && item.active !== false && canLead(leader, item) && !require('../lib/report-obligations.js').weeklyExempt(item));
+        const employees = (payload.employees || []).filter((item) => item.id !== leaderId && item.status !== "Neaktivan" && item.active !== false && canLead(leader, item) && !require('../lib/report-obligations.js').personalWeeklyExempt(item, weekKey));
         payload.employeeReports = Array.isArray(payload.employeeReports) ? payload.employeeReports : [];
         const now = new Date().toISOString();
         const invitations = employees.map((employee) => {

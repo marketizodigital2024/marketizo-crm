@@ -1930,27 +1930,29 @@ document.getElementById("leaderMeetingForm")?.addEventListener("submit", async e
 
 function weeklyReportsForLeader() {
   const peopleIds = new Set(leaderReportPeople().map((employee) => employee.id));
-  return (state.employeeReports || []).filter((report) => report.isWeeklyQuestionnaire === true && peopleIds.has(report.employeeId) && (report.submittedAt || !weeklyReportingExempt((state.employees || []).find(e => e.id === report.employeeId))));
+  return (state.employeeReports || []).filter((report) => report.isWeeklyQuestionnaire === true && peopleIds.has(report.employeeId) && (report.submittedAt || !weeklyReportingExempt((state.employees || []).find(e => e.id === report.employeeId), report.weekKey || report.date)));
 }
 
 // Required weekly tasks are derived from confirmed state on every refresh.
-function weeklyReportingExempt(employee = activeEmployee) {
+function weeklyReportingExempt(employee = activeEmployee, weekKey = currentDateKey()) {
+  if (weekKey >= "2026-12-21") return false;
+  if (employee?.reportingMode === "on_demand") return true;
   return [].concat(employee?.positions || employee?.position || []).some(role => String(role).split(/\s*[/,;|\n]\s*/).some(part => /^snimatelj(?:\s+leader)?$/i.test(part.trim())));
 }
 function requiredWeeklyTask() {
-  if (onDemandReporting()) return null;
-  if ([].concat(activeEmployee?.positions || activeEmployee?.position || []).some(role => String(role).split(/\s*[/,;|\n]\s*/).some(part => /^snimatelj(?:\s+leader)?$/i.test(part.trim())))) return null;
+  if (weeklyReportingExempt(activeEmployee)) return null;
   if (typeof window !== "undefined" && window.MarketizoReportGate) return null;
   if (!activeEmployee) return null;
   const today = currentDateKey();
   const weekday = new Date(`${today}T12:00:00`).getDay();
   if (weekday === 0 || weekday === 6) return null;
-  const pending = (state.employeeReports || []).filter((report) => report.isWeeklyQuestionnaire === true && report.employeeId === activeEmployee.id && !report.submittedAt)
+  const pending = (state.employeeReports || []).filter((report) => report.isWeeklyQuestionnaire === true && report.employeeId === activeEmployee.id && !report.submittedAt && !weeklyReportingExempt(activeEmployee, report.weekKey || report.date))
     .sort((a, b) => String(a.weekKey || "").localeCompare(String(b.weekKey || "")))[0];
   if (pending) return { report: pending };
   const windowInfo = currentWeeklyWindow(new Date(`${today}T12:00:00`));
   const dueDate = today < windowInfo.dueDate ? addDays(windowInfo.dueDate, -7) : windowInfo.dueDate;
   const weekKey = windowInfo.weekKey ? (today < windowInfo.dueDate ? addDays(windowInfo.weekKey, -7) : windowInfo.weekKey) : addDays(dueDate, -4);
+  if (weeklyReportingExempt(activeEmployee, weekKey)) return null;
   if (dueDate < "2026-11-13" || (activeEmployee.startDate && dueDate < activeEmployee.startDate) ||
     (activeEmployee.endDate && dueDate > activeEmployee.endDate)) return null;
   if (!(state.employeeReports || []).some(report => report.isWeeklyQuestionnaire === true &&
