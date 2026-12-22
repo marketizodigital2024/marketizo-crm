@@ -28,3 +28,46 @@ assert.equal(p.employeeWorkLogs[0].minutes,100);assert(p.untouched.keep);
 const employeeApi=fs.readFileSync(__dirname+'/../api/employee-report.js','utf8'),start=employeeApi.indexOf('function automaticWeeklyReport('),context={require:require('node:module').createRequire(__dirname+'/../api/employee-report.js'),Date,Intl};vm.createContext(context);vm.runInContext(employeeApi.slice(start,employeeApi.indexOf('\n}',start)+2),context);
 assert.equal(context.automaticWeeklyReport(e,'weekly-report-worker-2027-01-04',new Date('2027-01-04T08:00:00Z')).dueDate,'2027-01-07');
 console.log('PASS 2027 reporting: both weekly reports retained, assigned clients only, leader recipient, Thursday noon/DST/part-time deadlines, no daily blockers, preserved work/history, idempotent client generation and shared browser/server calendar.');
+
+/* Holiday exceptions: current reporting cycles move forward, never make an earlier
+   deadline unexpectedly, and never modify attendance/leave or stored answers. */
+const calendar=require('../lib/business-calendar.js');
+for(const [weekKey,oldDate,newDate,at,after] of [
+  ['2026-12-21','2026-12-24','2026-12-28','2026-12-24T11:00:00Z','2026-12-28T11:00:00Z'],
+  ['2026-12-28','2026-12-31','2027-01-04','2026-12-31T11:00:00Z','2027-01-04T11:00:00Z'],
+  ['2027-05-03','2027-05-06','2027-05-07','2027-05-06T10:00:00Z','2027-05-07T10:00:00Z'],
+  ['2027-05-24','2027-05-27','2027-05-28','2027-05-27T10:00:00Z','2027-05-28T10:00:00Z']
+]){
+ const report={id:'holiday-weekly-'+weekKey,employeeId:e.id,weekKey,date:oldDate,dueDate:oldDate,isWeeklyQuestionnaire:true};
+ const state={employees:[e],employeeReports:[report],employeeWorkLogs:[{employeeId:e.id,date:weekKey,minutes:60}],employeeAbsences:[]};
+ const before=JSON.stringify(state);
+ assert.equal(cadence.personalWeeklySchedule(weekKey).dueDate,newDate);
+ assert.equal(browser.window.MarketizoReportingPolicy.personalWeeklySchedule(weekKey).dueDate,newDate);
+ assert.equal(core.policy(state,e,report,new Date(at)).dueDate,newDate);
+ assert.equal(core.policy(state,e,report,new Date(at)).overdue,false);
+ assert.equal(core.policy(state,e,report,new Date(Date.parse(after)-1000)).overdue,false);
+ assert.equal(core.policy(state,e,report,new Date(after)).overdue,true);
+ assert.equal(JSON.stringify(state),before,'Existing report dates, logged time, and absences are untouched');
+ const approved={...state,employeeAbsences:[{employeeId:e.id,status:'Odobreno',startDate:newDate,endDate:newDate}]};
+ assert.equal(core.policy(approved,e,report,new Date(after)).dueDate,cadence.nextReportWorkingDay(cadence.add(newDate,1)));
+ if(weekKey>='2027-01-01'){
+   const release=clients.weeklyWindow(new Date(weekKey+'T11:00:00Z'));
+   assert.equal(release.dueDate,newDate);
+   const review={id:'holiday-client-'+weekKey,employeeId:e.id,date:weekKey,periodStart:cadence.add(weekKey,-7),periodEnd:cadence.add(weekKey,-1),dueDate:oldDate,isClientWeeklyReport:true,clients:[{clientId:'x'}]};
+   assert.equal(core.policy(state,e,review,new Date(at)).dueDate,newDate);
+   assert.equal(core.policy(state,e,review,new Date(at)).overdue,false);
+   assert.equal(core.policy(state,e,review,new Date(after)).overdue,true);
+ }
+}
+for(const date of ['2026-12-24','2026-12-31','2026-12-25','2027-01-01','2027-01-06','2027-05-06','2027-05-27','2027-01-09'])assert.equal(cadence.isReportWorkingDay(date),false,date);
+for(const date of ['2026-12-24','2026-12-31','2027-01-07','2027-12-24','2027-12-31'])assert.equal(calendar.isWorkingDay(date),true,'Company report closure does not alter statutory/attendance calendar: '+date);
+assert.equal(cadence.personalReminderDate('2027-01-04'),'2027-01-05');
+assert.equal(core.policy(p,e,weekly,new Date('2027-01-07T10:59:59Z')).dueDate,'2027-01-07');
+assert.equal(cadence.personalWeeklySchedule('2026-12-14').dueDate,'2026-12-18');
+const current=core.policy({employees:[e],employeeReports:[],employeeWorkLogs:[],employeeAbsences:[{employeeId:e.id,status:'Odobreno',startDate:'2026-12-21',endDate:'2026-12-23'}]},e,{id:'full-leave',isWeeklyQuestionnaire:true,weekKey:'2026-12-21',date:'2026-12-24'},new Date('2026-12-28T11:00:00Z'));
+assert.equal(current,null,'All actual working days covered by leave: no report obligation');
+const gen={employees:[e],employeeReports:[],employeeWorkLogs:[],employeeAbsences:[]};
+core.ensure(gen,new Date('2026-12-22T08:00:00Z'));
+assert.equal(gen.employeeReports.find(r=>r.weekKey==='2026-12-21').dueDate,'2026-12-28');
+assert.equal(context.automaticWeeklyReport(e,'weekly-report-worker-2026-12-21',new Date('2026-12-22T08:00:00Z')).dueDate,'2026-12-28');
+console.log('PASS holiday deadlines: company closures, Austrian fixed and movable holidays, weekends, approved absence, current-week preservation, browser/server agreement, immutable hours and leave.');

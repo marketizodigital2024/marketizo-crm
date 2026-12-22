@@ -33,7 +33,7 @@ function automaticWeeklyReport(employee, reportId, now = new Date()) {
   const modernWindow = cadence.weeklyWindow(now);
   if (modernWindow.modern) {
     const current = cadence.localDate(now) >= modernWindow.releaseDate ? modernWindow : cadence.personalWeeklySchedule(cadence.add(modernWindow.weekKey, -7));
-    if (reportId !== `weekly-report-${employee.id}-${current.weekKey}` || (employee.startDate && current.dueDate < employee.startDate) || (employee.endDate && current.dueDate > employee.endDate)) return null;
+    if (reportId !== `weekly-report-${employee.id}-${current.weekKey}` || (employee.startDate && current.nominalDueDate < employee.startDate) || (employee.endDate && current.nominalDueDate > employee.endDate)) return null;
     return { id: reportId, employeeId: employee.id, recipientId: employee.leaderId || "admin", weekKey: current.weekKey, date: current.dueDate, dueDate: current.dueDate, title: "Nedeljni izveštaj zaposlenih", isWeeklyQuestionnaire: true, createdAt: now.toISOString() };
   }
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Vienna", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);

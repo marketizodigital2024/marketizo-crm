@@ -1,4 +1,4 @@
-/* Dismissible Wednesday reminder for the employee's current-week reflection. */
+/* Dismissible reminder on the working day before the nominal weekly deadline. */
 (() => {
   'use strict';
   const el=id=>document.getElementById(id), dialog=el('weeklyReflectionReminderDialog');
@@ -12,8 +12,9 @@
     const actor=typeof activeEmployee==='undefined'?'':activeEmployee?.id;
     if(dialog.open && (actor!==shownActor || !pending().some(t=>t.id===shownId&&!t.overdue))){close();return;}
     if(!actor||document.hidden||dialog.open||!window.MarketizoReportingPolicy)return;
-    const day=date();if(new Date(day+'T12:00:00Z').getUTCDay()!==3)return;
-    const task=pending().find(t=>t.kind==='weekly'&&t.employeeId===actor&&!t.overdue&&t.periodStart<=day&&t.periodEnd>=day);
+    const day=date(),calendar=window.MarketizoReportingPolicy;
+    if(!calendar.isReportWorkingDay(day))return;
+    const task=pending().find(t=>t.kind==='weekly'&&t.employeeId===actor&&!t.overdue&&t.periodStart<=day&&t.periodEnd>=day&&calendar.personalReminderDate(t.periodStart)===day);
     if(!task)return;
     const token=key(actor,task.id,day);if(seen.has(token))return;
     try{if(localStorage.getItem(token))return;}catch{/* In-tab memory remains available. */}
