@@ -8,7 +8,7 @@
   let data=null,busy=false,actor='',last=0,lockedId='',allowTime='',currentCategory='daily';
   function own(){return data && activeEmployee && data.actorId===activeEmployee.id?(data.pending||[]).filter(x=>x.kind!=="daily" && x.employeeId===activeEmployee.id):[];}
   function title(task){return `${names[task.kind]} · ${formatDate(task.periodStart)}${task.periodEnd!==task.periodStart?' – '+formatDate(task.periodEnd):''}`;}
-  function overdue(){return own().filter(x=>x.overdue && (x.kind!=='daily' || x.dueDate < data.serverDate));}
+  function overdue(){if(data?.serverDate&&window.MarketizoReportingPolicy?.isReportWorkingDay?.(data.serverDate)===false)return [];return own().filter(x=>x.overdue && (x.kind!=='daily' || x.dueDate < data.serverDate));}
   function required(id){return overdue().some(x=>x.id===id);}
   function renderList(){
     const panel=el('reportObligationsPanel');if(!panel)return;
@@ -36,7 +36,7 @@
   function enforce(){
     if(!activeEmployee||data?.actorId!==activeEmployee.id||document.hidden)return;
     const task=overdue()[0];
-    if(!task){lockedId='';allowTime='';el('reportTimeRequirement').hidden=true;if(el('reportGateDialog').open)el('reportGateDialog').close();return;}
+    if(!task){if(lockedId){for(const [dialogId,formId,laterId] of [['weeklyQuestionnaireDialog','weeklyQuestionnaireForm','weeklyQuestionnaireLater'],['clientWeeklyDialog','clientWeeklyForm','clientWeeklyLater']])if(el(dialogId)?.open&&el(formId)?.dataset.reportId===lockedId)el(laterId).hidden=false;}lockedId='';allowTime='';el('reportTimeRequirement').hidden=true;if(el('reportGateDialog').open)el('reportGateDialog').close();return;}
     lockedId=task.id;
     if(allowTime===task.id&&task.needsTime&&loggedMinutesForDate(task.periodStart)<=0)return;
     if(document.querySelector('form[data-saving="true"], form[data-work-saving="true"]'))return;

@@ -117,7 +117,10 @@
       saveDraft();el('clientWeeklyDialog').close();
     }
     notice.hidden = !pending && !sourceError;
-    notice.textContent = sourceError ? `Pregled klijenata: ${sourceError} Pokušaćemo ponovo; spisak nije označen kao prazan.` : pending ? `Obavezno: pregled klijenata za ${formatDate(pending.periodStart)}–${formatDate(pending.periodEnd)}. Rok je ${formatDate(pending.dueDate || pending.date)} ${window.MarketizoReportingPolicy?.weeklySchedule(pending.date)?.modern ? 'u 12:00' : 'do kraja radnog vremena'}.` : '';
+    const schedule=pending&&window.MarketizoReportingPolicy?.weeklySchedule(pending.date);
+    const obligation=pending&&window.MarketizoReportGate?.pending?.().find(task=>task.id===pending.id);
+    const deadline=pending&&(obligation?.dueDate||(schedule?.modern?schedule.dueDate:pending.dueDate||pending.date));
+    notice.textContent = sourceError ? `Pregled klijenata: ${sourceError} Pokušaćemo ponovo; spisak nije označen kao prazan.` : pending ? `Obavezno: pregled klijenata za ${formatDate(pending.periodStart)}–${formatDate(pending.periodEnd)}. Rok je ${formatDate(deadline)} ${obligation?.dueTime ? 'u '+obligation.dueTime : schedule?.modern ? 'u 12:00' : 'do kraja radnog vremena'}.` : '';
     const unreadReports = receivedUnread();
     if (typeof updateReportArrival === 'function') updateReportArrival({ actorId: activeEmployee?.id, count: unreadReports.length });
     const openButton = el('clientWeeklyOpen');
