@@ -29,6 +29,13 @@ function canLead(leader, employee) {
 
 function automaticWeeklyReport(employee, reportId, now = new Date()) {
   if (require("../lib/report-obligations.js").onDemand(employee) || require("../lib/report-obligations.js").weeklyExempt(employee)) return null;
+  const cadence = require("../reporting-policy.js");
+  const modernWindow = cadence.weeklyWindow(now);
+  if (modernWindow.modern) {
+    const current = cadence.localDate(now) >= modernWindow.releaseDate ? modernWindow : cadence.weeklySchedule(cadence.add(modernWindow.weekKey, -7));
+    if (reportId !== `weekly-report-${employee.id}-${current.weekKey}` || (employee.startDate && current.dueDate < employee.startDate) || (employee.endDate && current.dueDate > employee.endDate)) return null;
+    return { id: reportId, employeeId: employee.id, recipientId: employee.leaderId || "admin", weekKey: current.weekKey, date: current.dueDate, dueDate: current.dueDate, title: "Nedeljni izveštaj zaposlenih", isWeeklyQuestionnaire: true, createdAt: now.toISOString() };
+  }
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Vienna", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
   const friday = new Date(`${today}T12:00:00Z`);
   friday.setUTCDate(friday.getUTCDate() - (friday.getUTCDay() + 2) % 7);
@@ -116,7 +123,9 @@ module.exports = async function handler(req, res) {
     if (body.action === "sendWeeklyQuestionnaire") {
       const leaderId = String(body.leaderId || "");
       const weekKey = String(body.weekKey || "");
-      const dueDate = String(body.dueDate || "");
+      const requestedDueDate = String(body.dueDate || "");
+      const schedule = /^\d{4}-\d{2}-\d{2}$/.test(weekKey) ? require("../reporting-policy.js").weeklySchedule(weekKey) : null;
+      const dueDate = schedule?.modern ? schedule.dueDate : requestedDueDate;
       if (!leaderId || !/^\d{4}-\d{2}-\d{2}$/.test(weekKey) || !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
         return json(res, 400, { ok: false, error: "Nedostaje lider ili nedelja upitnika." });
       }
