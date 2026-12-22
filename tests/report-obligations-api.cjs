@@ -30,7 +30,7 @@ async function call(method,authorization){let result;const res={setHeader(){},en
   row.payload.employees.find(e=>e.id==='worker').reportingMode='on_demand';
   const onDemandSnapshot=clone(row.payload.employeeWorkLogs);
   const flexible=await call('POST','Bearer '+token('worker'));
-  assert.equal(flexible.status,200);assert.deepEqual(flexible.body.pending,[],'Existing report debt cannot block an on-demand worker');
+  assert.equal(flexible.status,200);assert(flexible.body.pending.every(t=>t.kind==='weekly' && t.periodStart>='2026-12-21'),'On-demand workers receive the new universal personal weekly only, without legacy/client debt');
   assert.deepEqual(row.payload.employeeWorkLogs,onDemandSnapshot);
   process.env.VERCEL_ENV='preview';const count=calls;assert.equal((await call('POST','Bearer cron-fixture')).status,409);assert.equal(calls,count,'Preview cannot touch production');
   console.log('PASS obligation API: auth, role scoping, no secrets, idempotency, projected reads, concurrent append preservation, preview isolation');
