@@ -43,7 +43,7 @@ const stages = ["Novi lead", "Kvalifikovan", "Poziv zakazan", "Ponuda poslata", 
 const roles = ["Scenarista", "Snimatelj", "Editor", "Media buyer", "SMM"];
 const leadSlaHours = 24;
 const clientLeadSlaHours = 48;
-const employeeAbsenceTypes = ["Godišnji odmor", "Bolovanje", "Poklon dan", "Slobodan dan", "Slobodno za prekovremene sate"];
+const employeeAbsenceTypes = ["Godišnji odmor", "Kolektivni odmor", "Bolovanje", "Poklon dan", "Slobodan dan", "Slobodno za prekovremene sate"];
 const employeeWorkTypes = ["Rad", "Sastanak", "Snimanje", "Administracija", "Ostalo"];
 const clientLeadStatuses = ["Novi", "Kontaktiran", "Zakazan", "Dobijen", "Izgubljen"];
 const clientLossReasons = ["Nema budžet", "Nije se javio", "Loš broj", "Nije fit", "Konkurencija", "Preskupo", "Nije hitno", "Odloženo", "Ostalo"];
@@ -3093,10 +3093,10 @@ function employeeYearAbsenceDays(employeeId, year, type) {
   const overriddenMonths = new Set(Object.keys(overrides).filter((monthKey) => monthKey.startsWith(`${year}-`)));
   const overriddenDays = [...overriddenMonths].reduce((sum, monthKey) => {
     const monthValues = overrides[monthKey] || {};
-    return sum + (type ? parseNumber(monthValues[type] || 0) : Object.values(monthValues).reduce((monthSum, value) => monthSum + parseNumber(value || 0), 0));
+    return sum + (type ? (parseNumber(monthValues[type] || 0) + (type === "Godišnji odmor" ? parseNumber(monthValues["Kolektivni odmor"] || 0) : 0)) : Object.values(monthValues).reduce((monthSum, value) => monthSum + parseNumber(value || 0), 0));
   }, 0);
   return openingUsed + overriddenDays + state.employeeAbsences
-    .filter((absence) => absence.employeeId === employeeId && absence.type === type && absence.status === "Odobreno")
+    .filter((absence) => absence.employeeId === employeeId && (absence.type === type || (type === "Godišnji odmor" && absence.type === "Kolektivni odmor")) && absence.status === "Odobreno")
     .reduce((sum, absence) => {
       const days = absenceWorkdays(absence).filter((day) => day.startsWith(`${year}-`) && !overriddenMonths.has(day.slice(0, 7)));
       return sum + days.length;
@@ -3148,7 +3148,7 @@ function employeeVacationSnapshot(employee, referenceDate = currentDateKey()) {
   }
   const overriddenMonths = new Set(Object.keys(employee.monthlyAbsenceDays || {}));
   const reserved = (state.employeeAbsences || [])
-    .filter((absence) => absence.employeeId === employee.id && absence.type === "Godišnji odmor" && absence.status === "Odobreno")
+    .filter((absence) => absence.employeeId === employee.id && ["Godišnji odmor", "Kolektivni odmor"].includes(absence.type) && absence.status === "Odobreno")
     .reduce((sum, absence) => sum + absenceWorkdays(absence).filter((day) => day > referenceDate && day.slice(0, 4) <= String(lastYear) && !overriddenMonths.has(day.slice(0, 7))).length, 0);
   used = Math.round((used - reserved) * 100) / 100;
   return { earned, used, reserved, left: Math.round((earned - used - reserved) * 100) / 100 };

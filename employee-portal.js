@@ -763,9 +763,9 @@ function employeeYearAbsenceDays(type, year, employee = activeEmployee) {
   const openingUsed = type === "Godišnji odmor" && year === Number(currentDateKey().slice(0, 4)) ? parseNumber(employee?.openingVacationUsed ?? 0) : 0;
   const overrides = employee?.monthlyAbsenceDays || {};
   const overriddenMonths = new Set(Object.keys(overrides).filter(month => month.startsWith(`${year}-`)));
-  const overriddenDays = [...overriddenMonths].reduce((sum, month) => sum + parseNumber(overrides[month]?.[type] ?? 0), 0);
+  const overriddenDays = [...overriddenMonths].reduce((sum, month) => sum + (parseNumber(overrides[month]?.[type] ?? 0) + (type === "Godišnji odmor" ? parseNumber(overrides[month]?.["Kolektivni odmor"] ?? 0) : 0)), 0);
   return openingUsed + overriddenDays + (state.employeeAbsences || [])
-    .filter(absence => absence.employeeId === employee.id && absence.type === type && absence.status === "Odobreno")
+    .filter(absence => absence.employeeId === employee.id && (absence.type === type || (type === "Godišnji odmor" && absence.type === "Kolektivni odmor")) && absence.status === "Odobreno")
     .reduce((sum, absence) => sum + workdayKeysBetween(absence.startDate, absence.endDate)
       .filter(day => day.startsWith(`${year}-`) && !overriddenMonths.has(day.slice(0, 7))).length, 0);
 }
@@ -808,7 +808,7 @@ function employeeVacationSnapshot(employee, referenceDate = currentDateKey()) {
   for (let year = firstYear; year <= lastYear; year += 1) used += employeeYearAbsenceDays("Godišnji odmor", year, employee);
   const overriddenMonths = new Set(Object.keys(employee.monthlyAbsenceDays || {}));
   const reserved = (state.employeeAbsences || [])
-    .filter((absence) => absence.employeeId === employee.id && absence.type === "Godišnji odmor" && absence.status === "Odobreno")
+    .filter((absence) => absence.employeeId === employee.id && ["Godišnji odmor", "Kolektivni odmor"].includes(absence.type) && absence.status === "Odobreno")
     .reduce((sum, absence) => sum + workdayKeysBetween(absence.startDate, absence.endDate).filter((day) => day > referenceDate && day.slice(0, 4) <= String(lastYear) && !overriddenMonths.has(day.slice(0, 7))).length, 0);
   used = Math.round((used - reserved) * 100) / 100;
   return { earned, used, reserved, left: Math.round((earned - used - reserved) * 100) / 100 };
