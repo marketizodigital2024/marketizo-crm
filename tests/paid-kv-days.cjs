@@ -49,6 +49,13 @@ for(const hours of [38.5,30,20]){
 }
 const state=fixture(38.5);state.employeeReports=paidDates.map(date=>({id:date,employeeId:'worker',date,isAutomaticRollup:true,expectedMinutes:510,missingMinutes:510,negative:'Nedostaje 510 min do dnevne kvote.',note:'Human note'}));state.notifications=paidDates.map(date=>({key:'employee-hours-shortage-worker-'+date}));
 const frozen=JSON.stringify(state),refreshed=require('../api/state.js').helpers.refreshWorkSummaries(state);assert.equal(refreshed.notifications.length,0);for(const r of refreshed.employeeReports){assert.equal(r.expectedMinutes,0);assert.equal(r.missingMinutes,0);assert.equal(r.negative,'');assert.equal(r.note,'Human note');}assert.equal(JSON.stringify(state),frozen);
+for(const today of ['2026-12-25','2027-01-01','2026-12-30']){
+  const notifications={...fixture(38.5),clients:[],leads:[],notifications:paidDates.map(date=>({key:'employee-hours-shortage-worker-'+date}))};
+  notifications.employees[0].status='Aktivan';notifications.employeeWorkLogs=[];
+  const ctx=view('app.js',notifications,notifications.employees[0],today);ctx.selectedMonthKey=()=>today.slice(0,7);ctx.formatDate=x=>x;ctx.notifyOnce=row=>notifications.notifications.push(row);
+  vm.runInContext(fn(fs.readFileSync(__dirname+'/../app.js','utf8'),'generateSystemNotifications'),ctx);ctx.generateSystemNotifications();
+  assert.equal(notifications.notifications.length,today==='2026-12-30'?1:0,'Admin removes old paid-day alerts and never generates new ones, while normal days retain shortage alerts');
+}
 for(const date of ['2025-12-24','2025-12-31','2027-12-24','2027-12-31'])assert.equal(calendar.isWorkingDay(date),statutory.isAustrianWorkingDay(date),'Other years unchanged');
 console.log('PASS paid KV days: admin/portal balances, elapsed/future targets, full/part time, annual/collective leave, reservations/exports, comp-time planning, opening balances, actual work, shortage summaries and no data mutations');
 module.exports={view};
