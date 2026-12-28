@@ -3059,6 +3059,7 @@ function publicHolidayName(value) {
 }
 
 function companySpecialDayName(value) {
+  if (["2026-12-24", "2026-12-31"].includes(value)) return "Plaćen neradni dan — kolektivni ugovor";
   if (value.endsWith("-12-24")) return "24.12. poseban radni dan";
   if (value.endsWith("-12-31")) return "31.12. poseban radni dan";
   return "";
@@ -3070,7 +3071,7 @@ function isWeekend(value) {
 }
 
 function isAustrianWorkingDay(value) {
-  return !isWeekend(value) && !publicHolidayName(value);
+  return !isWeekend(value) && !publicHolidayName(value) && !["2026-12-24", "2026-12-31"].includes(value);
 }
 
 function workdayKeysBetween(startDate, endDate) {
@@ -3464,7 +3465,7 @@ function generateSystemNotifications() {
     if (key.startsWith("employee-report-")) return false;
     if (!key.startsWith("employee-hours-shortage-")) return true;
     const notificationDate = key.match(/(\d{4}-\d{2}-\d{2})$/)?.[1] || "";
-    return !notificationDate || notificationDate >= employeeTrackingStartDate;
+    return !notificationDate || (notificationDate >= employeeTrackingStartDate && !["2026-12-24", "2026-12-31"].includes(notificationDate));
   });
 
   state.clients.forEach((client) => {
@@ -3521,7 +3522,7 @@ function generateSystemNotifications() {
   yesterdayDate.setDate(yesterdayDate.getDate() - 1);
   const yesterday = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, "0")}-${String(yesterdayDate.getDate()).padStart(2, "0")}`;
   const dayOfWeek = yesterdayDate.getDay();
-  if (yesterday >= employeeTrackingStartDate && dayOfWeek >= 1 && dayOfWeek <= 5) {
+  if (yesterday >= employeeTrackingStartDate && dayOfWeek >= 1 && dayOfWeek <= 5 && isAustrianWorkingDay(yesterday)) {
     (state.employees || [])
       .filter((employee) => employee.status === "Aktivan")
       .forEach((employee) => {
@@ -6692,7 +6693,7 @@ document.getElementById("employeeWorkForm")?.addEventListener("submit", async (e
   saveState({ remote: false });
   const employee = state.employees.find((item) => item.id === employeeId);
   const weeklyHours = Number(employeeWeeklyHoursForMonth(employee, date.slice(0, 7), 0));
-  const dailyTarget = scheduledMinutesForDate(weeklyHours, date);
+  const dailyTarget = isAustrianWorkingDay(date) ? scheduledMinutesForDate(weeklyHours, date) : 0;
   const dailyMinutes = state.employeeWorkLogs
     .filter((item) => item.employeeId === employeeId && item.date === date)
     .reduce((sum, item) => sum + Number(item.minutes || Math.round(Number(item.hours || 0) * 60)), 0);

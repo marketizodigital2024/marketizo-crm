@@ -1,4 +1,4 @@
-const CACHE_NAME = "marketizo-crm-20261031-comp-time-r1";
+const CACHE_NAME = "marketizo-crm-20261228-paid-kv-days";
 const ASSETS = [
   "comp-time.js?v=20261031-comp-time-1",
   "mobile-crm-nav.js?v=20261031-mobile-1",
@@ -14,10 +14,10 @@ const ASSETS = [
   "employees-goals.html",
   "employees-settings.html",
   "styles.css?v=20261014-audit-fix-r7",
-  "app.js?v=20261015-audit-fix-r12",
+  "app.js?v=20261228-paid-kv-days",
   "cost-calculation.js?v=20261008-repair",
   "client-portal.js?v=20261014-audit-fix-r7",
-  "employee-portal.js?v=20261023-reports-r1",
+  "employee-portal.js?v=20261228-paid-kv-days",
   "remote-state.js?v=20261014-audit-fix-r7",
   "lib/state-patch.js?v=20261014-audit-fix-r7",
   "admin-auth.js?v=20261014-audit-fix-r7",

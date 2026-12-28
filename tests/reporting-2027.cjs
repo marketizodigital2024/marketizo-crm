@@ -60,7 +60,8 @@ for(const [weekKey,oldDate,newDate,at,after] of [
  }
 }
 for(const date of ['2026-12-24','2026-12-31','2026-12-25','2027-01-01','2027-01-06','2027-05-06','2027-05-27','2027-01-09'])assert.equal(cadence.isReportWorkingDay(date),false,date);
-for(const date of ['2026-12-24','2026-12-31','2027-01-07','2027-12-24','2027-12-31'])assert.equal(calendar.isWorkingDay(date),true,'Company report closure does not alter statutory/attendance calendar: '+date);
+for(const date of ['2026-12-24','2026-12-31']){assert.equal(calendar.isWorkingDay(date),false,'Approved paid KV day: '+date);assert.equal(cadence.isAustrianWorkingDay(date),true,'KV day remains separate from statutory holidays: '+date);}
+for(const date of ['2027-01-07','2027-12-24','2027-12-31'])assert.equal(calendar.isWorkingDay(date),true,'Other years remain unchanged: '+date);
 assert.equal(cadence.personalReminderDate('2027-01-04'),'2027-01-05');
 assert.equal(core.policy(p,e,weekly,new Date('2027-01-07T10:59:59Z')).dueDate,'2027-01-07');
 assert.equal(cadence.personalWeeklySchedule('2026-12-14').dueDate,'2026-12-18');
