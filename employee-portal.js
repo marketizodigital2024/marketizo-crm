@@ -659,6 +659,7 @@ function publicHolidayName(value) {
 }
 
 function companySpecialDayName(value) {
+  if (["2026-12-24", "2026-12-31"].includes(value)) return "Plaćen neradni dan — kolektivni ugovor";
   if (value.endsWith("-12-24")) return "24.12. poseban radni dan";
   if (value.endsWith("-12-31")) return "31.12. poseban radni dan";
   return "";
@@ -670,7 +671,7 @@ function isWeekend(value) {
 }
 
 function isAustrianWorkingDay(value) {
-  return !isWeekend(value) && !publicHolidayName(value);
+  return !isWeekend(value) && !publicHolidayName(value) && !["2026-12-24", "2026-12-31"].includes(value);
 }
 
 function workdayKeysBetween(startDate, endDate) {

@@ -139,7 +139,8 @@ function refreshWorkSummaries(payload) {
     const summary = [...day.activities].sort((a, b) => b[1] - a[1])
       .map(([label, value]) => `${label}: ${Math.round(value)} min`).join("; ")
       || "Nema upisanih aktivnosti do 17:30.";
-    const compTimeDay = (payload.employeeAbsences || []).some(absence => absence.type === "Slobodno za prekovremene sate" && absence.employeeId === report.employeeId && absence.startDate <= report.date && absence.endDate >= report.date)
+    const paidNonWorkingDay = ["2026-12-24", "2026-12-31"].includes(report.date);
+    const compTimeDay = paidNonWorkingDay || (payload.employeeAbsences || []).some(absence => absence.type === "Slobodno za prekovremene sate" && absence.employeeId === report.employeeId && absence.startDate <= report.date && absence.endDate >= report.date)
       || (payload.hourAdjustmentAudit || []).some(entry => entry.source === "zeitausgleich" && entry.employeeId === report.employeeId && entry.absenceDate === report.date);
     let expected = Number(report.expectedMinutes);
     if (compTimeDay) {
@@ -164,6 +165,7 @@ function refreshWorkSummaries(payload) {
     const [, employeeId, date] = match, employee = employees.get(employeeId);
     // A scoped session may not include every employee. Do not infer zero hours.
     if (!employee) return [notification];
+    if (!require("../lib/business-calendar.js").isWorkingDay(date)) return [];
     if (employee.status === "Neaktivan" || employee.active === false
       || (employee.startDate && date < employee.startDate)
       || (employee.endDate && date > employee.endDate)) return [];
