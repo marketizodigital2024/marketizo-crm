@@ -372,6 +372,378 @@ const fields={
     "example": "Potvrđujem; ako nešto nije jasno, navedite šta želite da proverimo.",
     "type": "text",
     "links": false
+  },
+  "Firmenname, wie er auf der Website erscheinen soll": {
+    "example": "Studio Aurora",
+    "type": "text",
+    "links": false
+  },
+  "Vor- und Nachname": {
+    "example": "Anna Berger",
+    "type": "text",
+    "links": false
+  },
+  "E-Mail-Adresse für Rückfragen": {
+    "example": "anna@example.at",
+    "type": "text",
+    "links": false
+  },
+  "Telefon / WhatsApp": {
+    "example": "+43 660 123 4567",
+    "type": "text",
+    "links": false
+  },
+  "Firmenadresse mit Straße, Hausnummer, PLZ, Ort und Land": {
+    "example": "Musterstraße 12, 1100 Wien, Österreich",
+    "type": "text",
+    "links": false
+  },
+  "Links zu Ihrer Website und Ihren Profilen auf Instagram oder Facebook": {
+    "example": "https://example.at",
+    "type": "text",
+    "links": true
+  },
+  "Was bieten Sie an? Erklären Sie es so, wie Sie es einem Nachbarn erzählen würden.": {
+    "example": "Wir renovieren Bäder und kümmern uns um alles vom Abbau bis zur letzten Fliese.",
+    "type": "text",
+    "links": false
+  },
+  "Welche Leistungen bieten Sie an? Beginnen Sie mit der wichtigsten und schreiben Sie jede Leistung in eine eigene Zeile.": {
+    "example": "Badsanierung, Fliesenverlegung, Reparaturen – bitte einzeln auflisten.",
+    "type": "text",
+    "links": false
+  },
+  "Welche Leistung ist für Sie am profitabelsten und soll im Mittelpunkt stehen?": {
+    "example": "Komplettsanierung von Bädern",
+    "type": "text",
+    "links": false
+  },
+  "Sollen Preise auf der Website stehen? (Alle Preise / Nur Ab-Preise / Keine Preise / Ich wünsche mir eine Empfehlung)": {
+    "example": "Bei individuellen Angeboten eignen sich oft Einstiegspreise.",
+    "type": "single",
+    "links": false,
+    "options": [
+      "Alle Preise",
+      "Nur Ab-Preise",
+      "Keine Preise",
+      "Ich wünsche mir eine Empfehlung"
+    ]
+  },
+  "Bitte geben Sie Ihre Preise an oder verlinken Sie Ihre Preisliste.": {
+    "example": "Erstberatung ab 80 € oder „Keine Preisangaben“",
+    "type": "text",
+    "links": true
+  },
+  "Wer gehört überwiegend zu Ihrer Kundschaft? (Überwiegend Frauen / Überwiegend Männer / Etwa gleich viele Frauen und Männer)": {
+    "example": "Wählen Sie die passendste Angabe.",
+    "type": "single",
+    "links": false,
+    "options": [
+      "Überwiegend Frauen",
+      "Überwiegend Männer",
+      "Etwa gleich viele Frauen und Männer"
+    ]
+  },
+  "Wie alt ist Ihre Kundschaft typischerweise?": {
+    "example": "35 bis 60 Jahre",
+    "type": "text",
+    "links": false
+  },
+  "Wo wohnt Ihre Kundschaft?": {
+    "example": "In Einfamilienhäusern im Wiener Umland",
+    "type": "text",
+    "links": false
+  },
+  "Was macht Ihre Kundschaft beruflich?": {
+    "example": "Viele sind angestellt oder selbstständig.",
+    "type": "text",
+    "links": false
+  },
+  "Welches Problem möchte Ihre Kundschaft lösen?": {
+    "example": "Das alte Bad soll barrierefrei werden.",
+    "type": "text",
+    "links": false
+  },
+  "Was hält Interessierte von einer Anfrage oder einem Auftrag ab? (Preis / Bedenken oder Ängste / Fehlendes Vertrauen / Sonstiges / Weiß ich nicht)": {
+    "example": "Zum Beispiel die Sorge vor unerwarteten Kosten.",
+    "type": "multi",
+    "links": false,
+    "options": [
+      "Preis",
+      "Bedenken oder Ängste",
+      "Fehlendes Vertrauen",
+      "Sonstiges",
+      "Weiß ich nicht"
+    ]
+  },
+  "Welche Sprachen spricht Ihre Kundschaft? (Serbisch, Kroatisch oder Bosnisch / Deutsch / Englisch / Türkisch / Andere Sprachen)": {
+    "example": "Bitte wählen Sie alle zutreffenden Sprachen aus.",
+    "type": "multi",
+    "links": false,
+    "options": [
+      "Serbisch, Kroatisch oder Bosnisch",
+      "Deutsch",
+      "Englisch",
+      "Türkisch",
+      "Andere Sprachen"
+    ]
+  },
+  "Aus welchem Gebiet kommen Ihre Kundinnen und Kunden?": {
+    "example": "Wien und Umgebung im Umkreis von 30 km",
+    "type": "text",
+    "links": false
+  },
+  "Welche drei Gründe sprechen für Sie im Vergleich zu anderen Anbietern?": {
+    "example": "Fixpreise, persönliche Betreuung und kurze Wartezeiten",
+    "type": "text",
+    "links": false
+  },
+  "Welche Erfahrung, Zertifikate, Berechtigungen, Auszeichnungen oder Mitgliedschaften haben Sie?": {
+    "example": "Meisterbetrieb seit 2012",
+    "type": "text",
+    "links": false
+  },
+  "Bieten Sie Garantien, kostenlose Kostenvoranschläge oder einen kostenlosen Ersttermin an?": {
+    "example": "Die erste Besichtigung ist kostenlos.",
+    "type": "text",
+    "links": false
+  },
+  "Kundenbewertungen oder Link zu Ihren Google-Rezensionen": {
+    "example": "Fügen Sie eine Bewertung oder den Link zu Ihrem Unternehmensprofil ein.",
+    "type": "text",
+    "links": true
+  },
+  "Wer sind Ihre Mitbewerber? Bitte geben Sie Links an.": {
+    "example": "Musterbetrieb – https://example.org",
+    "type": "text",
+    "links": true
+  },
+  "Was sollen Besucherinnen und Besucher auf Ihrer Website tun? (Anrufen / Kontaktformular ausfüllen / Über WhatsApp schreiben / Online einen Termin buchen / Ins Geschäft kommen / Ein Angebot anfordern)": {
+    "example": "Wählen Sie die gewünschten Kontaktwege aus.",
+    "type": "multi",
+    "links": false,
+    "options": [
+      "Anrufen",
+      "Kontaktformular ausfüllen",
+      "Über WhatsApp schreiben",
+      "Online einen Termin buchen",
+      "Ins Geschäft kommen",
+      "Ein Angebot anfordern"
+    ]
+  },
+  "Welcher Text soll auf der wichtigsten Schaltfläche stehen?": {
+    "example": "Jetzt Beratung buchen",
+    "type": "text",
+    "links": false
+  },
+  "An welche E-Mail-Adresse sollen Anfragen über die Website gehen?": {
+    "example": "anfragen@example.at",
+    "type": "text",
+    "links": false
+  },
+  "Was soll das Kontaktformular abfragen?": {
+    "example": "Name, Telefonnummer, gewünschte Leistung und Nachricht",
+    "type": "text",
+    "links": false
+  },
+  "Öffnungszeiten": {
+    "example": "Montag bis Freitag von 8 bis 17 Uhr",
+    "type": "text",
+    "links": false
+  },
+  "Haben Sie ein Logo? (Ja, ich schicke es an office@marketizo.com / Nein, ich brauche ein neues Logo / Ja, aber die Qualität ist schlecht)": {
+    "example": "Eine Vektordatei ist ideal.",
+    "type": "single",
+    "links": false,
+    "options": [
+      "Ja, ich schicke es an office@marketizo.com",
+      "Nein, ich brauche ein neues Logo",
+      "Ja, aber die Qualität ist schlecht"
+    ]
+  },
+  "Firmenfarben oder HEX-Farbcodes": {
+    "example": "Dunkelblau #123456 und Weiß",
+    "type": "text",
+    "links": false
+  },
+  "Welchen Eindruck soll Ihre Website vermitteln? (Seriös und professionell / Herzlich und familiär / Modern und minimalistisch / Luxuriös und exklusiv / Jung und dynamisch / Traditionell und zuverlässig)": {
+    "example": "Wählen Sie die Stilrichtung, die am besten zu Ihnen passt.",
+    "type": "single",
+    "links": false,
+    "options": [
+      "Seriös und professionell",
+      "Herzlich und familiär",
+      "Modern und minimalistisch",
+      "Luxuriös und exklusiv",
+      "Jung und dynamisch",
+      "Traditionell und zuverlässig"
+    ]
+  },
+  "Welche Websites gefallen Ihnen und warum? Bitte fügen Sie Links hinzu.": {
+    "example": "https://example.org – die großen Bilder und die klare Navigation",
+    "type": "text",
+    "links": true
+  },
+  "Was möchten Sie auf Ihrer Website vermeiden?": {
+    "example": "Automatisch startende Videos",
+    "type": "text",
+    "links": false
+  },
+  "Haben Sie eigene Fotos? (Ja, ich schicke sie an office@marketizo.com / Nein, bitte verwenden Sie Bilder aus einer Bilddatenbank / Ja, bitte ergänzen Sie meine Fotos mit Bildern aus einer Bilddatenbank)": {
+    "example": "Zum Beispiel Fotos Ihres Teams oder Ihrer Projekte.",
+    "type": "single",
+    "links": false,
+    "options": [
+      "Ja, ich schicke sie an office@marketizo.com",
+      "Nein, bitte verwenden Sie Bilder aus einer Bilddatenbank",
+      "Ja, bitte ergänzen Sie meine Fotos mit Bildern aus einer Bilddatenbank"
+    ]
+  },
+  "Haben Sie bereits eine Domain? (Ja, ich habe Zugriff / Ja, aber mir fehlen die Zugangsdaten / Nein, ich brauche eine neue Domain)": {
+    "example": "Bitte geben Sie keine Passwörter oder Zugangsdaten ein.",
+    "type": "single",
+    "links": false,
+    "options": [
+      "Ja, ich habe Zugriff",
+      "Ja, aber mir fehlen die Zugangsdaten",
+      "Nein, ich brauche eine neue Domain"
+    ]
+  },
+  "Falls vorhanden, nennen Sie bitte Ihre Domain und den Anbieter, bei dem sie registriert ist.": {
+    "example": "example.at bei einem österreichischen Hosting-Anbieter oder „Nicht zutreffend“",
+    "type": "text",
+    "links": true
+  },
+  "Falls Sie eine neue Domain benötigen, welche zwei bis drei Namen wünschen Sie sich?": {
+    "example": "meinbetrieb.at, meinbetrieb-wien.at oder „Nicht zutreffend“",
+    "type": "text",
+    "links": true
+  },
+  "Vollständiger Firmenname laut Registrierung": {
+    "example": "Musterbetrieb GmbH",
+    "type": "text",
+    "links": false
+  },
+  "Rechtsform (Einzelunternehmen / GmbH / OG / KG / Andere Rechtsform / Weiß ich nicht)": {
+    "example": "Bitte übernehmen Sie die Angabe aus Ihren Firmenunterlagen.",
+    "type": "single",
+    "links": false,
+    "options": [
+      "Einzelunternehmen",
+      "GmbH",
+      "OG",
+      "KG",
+      "Andere Rechtsform",
+      "Weiß ich nicht"
+    ]
+  },
+  "Vollständige Anschrift des Firmensitzes mit Straße, Hausnummer, PLZ, Ort und Land": {
+    "example": "Musterstraße 12, 1100 Wien, Österreich",
+    "type": "text",
+    "links": false
+  },
+  "Name der Inhaberin, des Inhabers oder der Geschäftsführung": {
+    "example": "Anna Berger",
+    "type": "text",
+    "links": false
+  },
+  "Umsatzsteuer-Identifikationsnummer (UID)": {
+    "example": "ATU12345678 oder „Nicht vorhanden“",
+    "type": "text",
+    "links": false
+  },
+  "Firmenbuchnummer (FN)": {
+    "example": "FN 123456 a oder „Nicht eingetragen“",
+    "type": "text",
+    "links": false
+  },
+  "Zuständiges Firmenbuchgericht": {
+    "example": "Handelsgericht Wien",
+    "type": "text",
+    "links": false
+  },
+  "Unternehmensgegenstand und genauer Wortlaut der Gewerbeberechtigung": {
+    "example": "Bitte übernehmen Sie den Wortlaut aus Ihrem GISA-Auszug.",
+    "type": "text",
+    "links": false
+  },
+  "Zuständige Gewerbebehörde": {
+    "example": "Magistrat der Stadt Wien",
+    "type": "text",
+    "links": false
+  },
+  "Sind Sie Mitglied der Wirtschaftskammer? (Ja, Wirtschaftskammer Wien / Ja, in einem anderen Bundesland / Nein / Weiß ich nicht)": {
+    "example": "Bitte geben Sie gegebenenfalls das Bundesland an.",
+    "type": "single",
+    "links": false,
+    "options": [
+      "Ja, Wirtschaftskammer Wien",
+      "Ja, in einem anderen Bundesland",
+      "Nein",
+      "Weiß ich nicht"
+    ]
+  },
+  "Offizielle E-Mail-Adresse für das Impressum": {
+    "example": "office@example.at",
+    "type": "text",
+    "links": false
+  },
+  "Offizielle Telefonnummer für das Impressum": {
+    "example": "+43 1 123 4567",
+    "type": "text",
+    "links": false
+  },
+  "Wer ist für den Datenschutz zuständig?": {
+    "example": "Anna Berger, datenschutz@example.at",
+    "type": "text",
+    "links": false
+  },
+  "Möchten Sie über die Website Newsletter oder andere E-Mails an Ihre Kundschaft versenden? (Ja / Nein / Vielleicht später)": {
+    "example": "Zum Beispiel monatliche Angebote.",
+    "type": "single",
+    "links": false,
+    "options": [
+      "Ja",
+      "Nein",
+      "Vielleicht später"
+    ]
+  },
+  "Welche Dienste möchten Sie zur Erfolgsmessung nutzen? (Google Analytics / Meta Pixel / Google Ads Conversion-Tracking / Keine / Ich wünsche mir eine Empfehlung)": {
+    "example": "Wählen Sie die gewünschten Dienste aus.",
+    "type": "multi",
+    "links": false,
+    "options": [
+      "Google Analytics",
+      "Meta Pixel",
+      "Google Ads Conversion-Tracking",
+      "Keine",
+      "Ich wünsche mir eine Empfehlung"
+    ]
+  },
+  "Nutzen Sie bereits ein Meta Pixel oder haben Sie ein Google-Analytics-Konto? (Ja / Nein / Weiß ich nicht)": {
+    "example": "Sie können unten ergänzen, welchen Dienst Sie nutzen.",
+    "type": "single",
+    "links": false,
+    "options": [
+      "Ja",
+      "Nein",
+      "Weiß ich nicht"
+    ]
+  },
+  "Bis wann soll die Website fertig sein?": {
+    "example": "Bis Ende März oder „Kein fixer Termin“",
+    "type": "text",
+    "links": false
+  },
+  "Weitere Anmerkungen": {
+    "example": "Ab Jänner möchten wir eine neue Leistung hervorheben. Falls Sie nichts ergänzen möchten, schreiben Sie „Keine“.",
+    "type": "text",
+    "links": false
+  },
+  "Ich bestätige, dass meine Angaben zur Planung und Erstellung meiner Website bestimmt sind und dass ich Fotos, Logo und weitere Materialien an office@marketizo.com sende oder per Link bereitstelle.": {
+    "example": "Schreiben Sie „Ich bestätige“ oder teilen Sie uns mit, was noch zu klären ist.",
+    "type": "text",
+    "links": false
   }
 };
 function decode(value,options){const lines=String(value||'').split('\n');return {selected:options.filter(o=>lines.includes(o)),detail:lines.filter(l=>!options.includes(l)).join('\n')};}
